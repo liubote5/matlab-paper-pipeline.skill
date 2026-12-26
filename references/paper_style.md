@@ -1,238 +1,259 @@
 # 工程实证论文写作、学术改稿与质量审查规范（`/matlab-paper`）
 
-本规范用于 `matlab` 流水线的第 7 阶段（`paper`），融合应用工程实证写作框架与 `scientific-manuscript-editor`（v1.15）的学术编辑、去 AI 腔、去防御性写作、证据-推断链与双轴审查体系，适用于 IEEE / Elsevier 交通、运筹、能源、控制与数据科学期刊及研究生课程论文的中英文起草、改稿、润色与投稿前体检。
+本规范用于 `matlab-paper-pipeline` 流水线的第 7 阶段（`paper`），适用于 IEEE、Elsevier、ACM 及中文核心期刊在交通、运筹、控制、能源、智能优化与数据科学领域的实证论文起草、结构重构、改稿润色、去 AI 腔与投稿前终审。
 
 ---
 
-## 1. 核心工作流、科学边界与作者控制
+## 1. 核心工作流、创新聚焦与证据闭环
 
-### 1.1 双步工作流：先英文逻辑中文定稿 → 确认后直译英文
-1. **阶段一（中文逻辑稿）**：先产出完整中文版，快速敲定结构骨架、论证逻辑、公式衔接与核心数值结论。
-2. **阶段二（英文成稿）**：仅在用户确认中文版逻辑与表述无误后，按 1:1 结构输出对应英文版（支持 LaTeX / Word 交付）。
-3. **“按英文逻辑写中文”核心要领**：
-   - **主题句前置**：每段首句直接亮出核心观点或证据结论，后 2–4 句展开依据、机制或对比；禁“随着社会经济快速发展……”式中式铺垫。
-   - **短句单意、具体主语**：每句表达一个核心事实或逻辑动作，拆解多层“的”字长定语链；优先用具体对象作主语（如“本文”“`Wait-D3QN`”“表 1”“图 3”）。
-   - **客观克制语态**：禁情绪化与营销词（“突破性”“完美解决”“显著卓越”），全部以实测数值、公式与对比事实立论。
+### 1.1 双步工作流：中文逻辑定稿 $\to$ 确认后 1:1 转英文成稿
+1. **阶段一（中文逻辑稿）**：按英文学术论文论证结构先行产出完整中文稿，敲定章节骨架、公式衔接与定量结论。
+2. **阶段二（英文成稿）**：待用户确认中文稿逻辑与数据准确后，按 1:1 段落与句群对应关系输出地道英文稿，保留目标载体原始排版结构（LaTeX 宏/标签/公式或 Word 样式）。
+3. **跨语种写作三项基石**：
+   - **主题句前置**：每段首句直接给出核心判断或证据结论，随后 2–4 句展开机理、对比或推导，删去“随着社会经济快速发展……”等空泛铺垫。
+   - **具体主语配客观动词，短长句自然交替**：以具体算法名、物理变量、模块或图表作主语，配合客观定量动词（`reduces`, `bounds`, `converges`, `stabilizes`, `exceeds`；中文“降低”“约束”“收敛至”“稳定在”“超过”）；拆解多层“的”字长定语链，同时以简短直接的定位句与承载机制对比的复合句自然交替，打破均质句长。
+   - **事实与数据立论**：禁用“突破性”“完美解决”“显著卓越”等主观营销修饰，一切主张均落脚于实测数据、数学推导与公平对照。
 
-### 1.2 事实、因果与证据门禁（Hard Boundaries）
-1. **严格事实保真**：仅使用已提供或经实查核验的数据、方法与文献；改稿时严格保留数值、单位、正负号、精度、标识符、公式、引文键与图表引用，绝不凭记忆编造数据或引用；未核实原文支持的引文在协作说明中须标注“支持尚未核实”。
-2. **观察、推断、含义严格分层**：相关性、共现性、时间先后、模型拟合或代理指标均不能单独推出因果或物理机制；跨尺度或跨方法比较前必须先对齐对象、分母与测试条件。
-3. **材料充分性门禁（Material Sufficiency Gate）**：凡涉及研究空白、新颖性声称、文献对比或关键机制推断，若缺少可核验依据，不得用流畅措辞硬填，须明确标出缺口并交由作者补充材料、授权检索或保留为显式边界。
-4. **作者控制与立场分层**：事实以原始实验与核验文献为准；在证据边界内，解释取向、术语偏好与主张强弱遵循作者最新确认决定。编辑修改限于当前授权范围与载体原格式（保留 LaTeX 宏/标签/公式或 Word 域/批注），不私自改写已确认的科学立场。
-5. **证据权重与按需呈现**：主文篇幅严格服务核心论证——区分主证据与辅助基线，不把补充表格逐行复读进正文，**不向读者泄露工作区内部排查/旧版筛选/代码迭代历史**（除非删减直接影响已报告数据集的有效性或学科规范要求）。
+### 1.2 核心创新聚焦：严禁把底层工程实现细节拔高为科学贡献
+1. **学术贡献与工程保障严格分层**：
+   - **摘要、引言研究痛点、本文贡献清单（Contributions）与结论**必须且只能围绕**核心方法/机理设计**与**关键科学/实证发现**展开。
+   - 仿真器常规参数配置、底层数据清洗或全量统计口径、多核并行加速、缓存一致性校验、常规可行性断言等底层工程实现细节，即便在代码阶段至关重要，进入论文后也**不得反复强调，更严禁包装或拔高为核心学术贡献**。若某项统计口径或仿真设置确属复现实验所必需，仅在实验设置节用一句平实客观的话交代即可。
+2. **实验表述去流水账**：
+   - **不罗列具体随机种子编号范围或单点种子号**：正文中严禁出现 `Seeds 101–110`、`seed = 42`、`Seed 104` 等内部编号流水账。
+   - **禁用啰嗦或口语化算例措辞**：不使用“示例”“测试例子”“$N$ 份独立扰动文件”“$N$ 粒配对测试种子”等表述。
+   - **统一规范表述**：多次随机重复实验在中文稿中统一表述为 **“在 $N$ 组随机种子下评估”**，英文稿统一表述为 **`evaluated across $N$ random seeds`** 或 **`averaged over $N$ random seeds`**；单次动态演化曲线或空间方案图统一表述为“代表性运行下的演化轨迹 / 控制方案”（`trajectories under a representative run`）。
+
+### 1.3 事实保真与证据-符号严格闭环
+1. **严格事实保真与因果边界**：仅使用实测或经核验的数据、公式与文献；观察、推断与工程含义严格分层，不将相关性、共现性或模型拟合直接升格为物理因果；重大科学主张强弱调整须经作者确认，且绝不向读者泄露工作区内部排查、旧版筛选或代码调试历史。
+2. **杜绝孤立符号与删表联动清理铁律**：
+   - 正文中出现的每一个数学变量、统计量或检验指标（例如多重比较校正显著性水平 $p_{\mathrm{adj}}$、秩统计量、效应量、辅助评价指标）**必须在正文或表注中有明确定义，且在正文图表中有直接对应的数据支撑**。
+   - **删表联动清理**：在改稿删减某张统计检验表、消融子表或辅助实验后，必须立即检索全稿，将**正文中残留的该指标孤立符号（如已无对应检验表的 $p_{\mathrm{adj}}$）、悬空的显著性描述，以及仅为该已删检验或模块引入的参考文献一并彻底清理**，严禁留存孤立符号或悬空引文。
 
 ---
 
-## 2. 标准架构、分节职责与方法/实验解耦
+## 2. 标题极简化、章节职责、参数表化与体例零混杂
 
-### 2.1 各章节科学职责与防偏航清单
+### 2.1 论文题目与各章节职责规范
 
-| 章节 | 核心科学职责 | 写作与改稿关键要求（融合分节 Playbook） |
+| 章节 | 核心科学职责 | 写作与改稿硬性要求 |
 | :--- | :--- | :--- |
-| **Title** | 最小化贡献表达 | 精准锁定研究对象与实证支撑的贡献层级（基准/方法/机制/框架），不过度拔高因果或普适性；保留改变边界的关键限定条件，去掉空泛重要性修辞与无意义方法堆砌 |
-| **Abstract** | 最小科学模型压缩 | 紧凑交代“现实问题 $\to$ 做法与核心条件 $\to$ 决定性定量结果 $\to$ 支撑的结论与关键边界”；精选负载结论而非清单式罗列全部数字；结尾可直接落脚于核心发现或适用边界，**不强加空泛“重要意义”尾句**；每项主张必须在结果节有数据支撑 |
-| **Introduction** | 导引真实研究动机 | 按真实科学关系（痛点、已知共识、具体障碍/矛盾、本文回应与贡献）组织文献，按主题归纳**共同局限**（忌逐篇流水账）；仅在存在真实未解障碍时阐述空白，不靠每段末尾硬塞“因此有必要/基于此”推进；不提前引入正文未定义的内部代号；引言收束于科学问题与方法路径，除期刊惯例外不塞满括号章节路标 |
-| **Methodology** | 建立可检验依赖链 | **严格去参数化**：按“问题定义与约束 $\to$ 核心模型与主方法 $\to$ 对比基线 $\to$ 评价指标”的科学依赖顺序组织，使读者可核验有效性与对比公平性；详写主方法、简明交代经典基线，不抄教科书推导，**严禁混入具体样本量、具体超参取值或软硬件配置** |
-| **Case Study / Results** | 呈现可追溯实证证据 | 集中承载数据集特征、完整参数配置表、精确软硬件环境与实证对比；按**证据关系**（主结论、控制对照、分布/极端尾、空间异构、异常/负结果）组织而非机械按图号流水报账；保留负面、中性与不显著结果及其不确定性，不靠选择性报喜粉饰结论 |
-| **Discussion** | 将证据转化为有限理解 | 聚焦跨结果综合、机制辨析、文献对比（同尺度/同条件）、竞争性解释与适用边界，仅引用支撑解释的 1–2 个关键负载数值，**严禁逐行复述整张结果表或堆砌长箭头/斜杠数值链**；外部文献仅用于对照或支撑，不以本实验有限观测反推解释独立外部研究的成因 |
-| **Conclusion** | 收束已证理解与方向 | 凝练核心实证结论与工程启示（不照抄摘要），延续正文既定边界与不确定性；**严禁引入正文未出现的新证据、新指标或重开长篇讨论**；局限性紧扣真实研究边界并自然对应具体下一步检验 |
+| **Title** | 极简锁定核心对象与方法 | **简短直接，删去冗余限定词与修饰堆砌**（如删去“面向……场景的”“基于……与……融合的”“A Novel ... Approach Based on ... for ... under ...”）；严格控制在**中文 `12–20` 字、英文 `6–10` 词** |
+| **Abstract** | 最小科学模型压缩 | 4–6 句紧凑闭环“核心瓶颈 $\to$ 方法机制 $\to$ 关键定量结果 $\to$ 核心结论与真实边界”；只聚焦核心方法与实证发现，不写入仿真器常规配置或清洗细节，结尾不加空泛“重要意义”套话 |
+| **Introduction & Related Work** | 导引真实动机与流派辨析 | 按主题归纳现有方法共性机理局限，忌逐篇罗列流水账；**引言与相关工作严禁重复同一套“研究空白”**：引言聚焦现实瓶颈、核心挑战与本文贡献，相关工作聚焦各技术流派的机制演进与差异对比 |
+| **Methodology** | 建立纯符号可检验依赖链 | 按“问题形式化与约束 $\to$ 核心模型与方法 $\to$ 对比基线与复杂度/评价准则”组织；**严格去参数化**，仅使用通用数学符号，严禁混入具体样本数、超参数取值或硬件环境 |
+| **Experiments & Results** | 结构化呈现可追溯证据 | **参数表化**：超参数与仿真设置统一收纳为紧凑结构化表格，严禁在正文堆砌纯文字参数墙；随机实验统一写“在 $N$ 组随机种子下评估”；结果按证据逻辑（主结论、消融对照、分布与退化诊断、开销）组织，客观保留中性与负面结果 |
+| **Discussion** | 机制归因与同条件对照 | 聚焦跨图表机制辨析、同口径文献对照与适用边界，仅引用 1–2 个关键支撑数值，严禁逐行复述整张结果表 |
+| **Conclusion** | 收束核心发现与下一步检验 | 凝练核心方法贡献与关键实证发现（不照抄摘要），严禁引入正文未出现的新指标、新数据或把底层实现拔高为贡献；局限性紧扣真实边界并对应具体后续检验方向 |
 
-### 2.2 方法与实验彻底解耦铁律
-- **`Methodology` 仅出现通用数学符号**：如特征维数 $d$、预测时域 $H$、交叉口数 $|\mathcal{I}|$、批大小 $B$、惩罚权重 $\alpha_q, c_{\mathrm{sw}}$ 等；严禁写死具体路网样本数、具体超参数值（如 `lr=1e-3`、`60` 回合）或具体硬件型号。
-- **`Case Study / Experimental Setup` 集中承载全部实例配置**：所有具体数据规模、完整超参配置表、精确 CPU/GPU 执行归属与随机种子划分统一在此交代。
+- **论文题目极简化对照示例**：
+  - ❌ 堆砌冗长（31 字 / 17 词）：`面向城市过饱和干道交通信号控制场景的基于双端可行掩码与分层经验回放的深度强化学习方法研究` / `A Novel Decentralized Deep Reinforcement Learning Framework Based on Feasible Phase Masking and Stratified Replay for Urban Signal Control`
+  - ✅ 简短直接（16 字 / 8 词）：`基于可行相位强化学习的城市干道信号控制` / `Feasible-Phase Reinforcement Learning for Arterial Traffic Signal Control`
 
-### 2.3 目标期刊/会议论文格式速查矩阵（基于顶刊/顶会范文归纳）
+### 2.2 方法与实验解耦及参数表化规范
+1. **`Methodology` 仅留通用数学符号**：如状态维数 $d$、预测时域 $H$、节点集合 $\mathcal{I}$、批大小 $B$、权重系数 $\alpha$；绝不出现 `lr = 1e-3`、`60` 回合或具体路网规模。
+2. **`Experimental Setup` 参数强制表化**：
+   - 算法超参数、物理模型常数与仿真环境配置**优先整理为紧凑三线表**（列明参数符号、含义、取值及单位）。
+   - **严禁纯文字参数墙**：严禁在正文连续罗列“学习率设为 $10^{-3}$，折扣因子设为 $0.99$，批大小设为 $64$，回放池容量设为 $5\times 10^4$，目标网更新系数设为 $0.005$……”。正文仅点明决定对比公平性的 1–2 项核心协议（例如全部方法共享相同的函数评价预算并在 $N$ 组随机种子下评估），其余参数统一以“核心超参数与仿真配置汇总于表 1”（`Hyperparameters and simulation settings are listed in Table I`）引导查表。
 
-| 格式维度 | IEEE Transactions（TCST / TITS / TVT） | Elsevier 交通运筹（TR-C / EJOR / ESWA） | ACM / ML 顶会（KDD / ICML / NeurIPS） | 中文核心 / 研究生实证论文 |
+### 2.3 目标期刊体例速查矩阵与体例零混杂铁律
+全篇必须从下表锁定**唯一目标体例**，实现引文格式、章节编号、图表前缀、子图标号与中英标点 **100% 零混杂**：
+
+| 格式维度 | IEEE Transactions（TCST / TITS / TEVC） | Elsevier 期刊（TR-C / EJOR / COR） | ACM / ML 顶会（KDD / ICML / NeurIPS） | 中文核心期刊 / 学位与课程论文 |
 | :--- | :--- | :--- | :--- | :--- |
-| **版面栏数** | 双栏 | 单栏 | KDD/ICML 双栏；NeurIPS 单栏 | 单栏（或按期刊双栏） |
-| **引文与文献体例** | 方括号顺序编号 `[1], [3]` | Author–Year `(Author, Year)`（或按刊编号） | KDD/NeurIPS `[1]`；ICML `(Author, Year)` | 方括号顺序编号 `[1]` |
-| **摘要后前置要件** | `Index Terms` + 可选 `LIST OF ACRONYMS` / `NOMENCLATURE` | `Keywords`（4–6 词） | `KEYWORDS` + 开源代码链接（KDD 附 `CCS CONCEPTS`） | 中文关键词（5–7 词） |
-| **图表编号与位置** | `Fig. 1.`（图下）；`TABLE I` 罗马全大写（表上） | `Fig. 1.`（图下）；`Table 1`（表上） | `Figure 1:`（图下）；`Table 1:`（ACM 表下，ICML/NeurIPS 表上） | `图 1`（图下）；`表 1`（表上） |
-| **主表呈现惯例** | 均值/对比曲线 + 求解器/硬件/单步耗时 | 数值对比 + 相对基线改善率（%），次要基线公式放 `Appendix` | `mean ± std` + **粗体最优 / 下划线次优**，超参表与补充消融放 `Appendix` | `均值 ± 标准差` + 各列相对最优 `Gap (%)`，粗体最优 |
+| **版面栏数** | 双栏 | 单栏 | KDD/ICML 双栏；NeurIPS 单栏 | 单栏或按刊双栏 |
+| **引文体例** | 方括号顺序编号 `[1], [2]` | `(Author, Year)` 或按刊方括号编号 | KDD/NeurIPS `[1]`；ICML `(Author, Year)` | 方括号顺序编号 `[1]` |
+| **摘要后要件** | `Index Terms` | `Keywords`（4–6 词） | `KEYWORDS` | 中文关键词（4–6 词） |
+| **图题与表题前缀** | `Fig. 1.`（图下）；`TABLE I`（表上） | `Fig. 1.`（图下）；`Table 1`（表上） | `Figure 1:`（图下）；`Table 1:`（表上/按会） | `图 1`（图下）；`表 1`（表上） |
+| **章节标题层级** | `I. INTRODUCTION` $\to$ `A. Module` $\to$ `1) Detail:` | `1. Introduction` $\to$ `1.1. Module` $\to$ `1.1.1. Detail` | `1 Introduction` $\to$ `1.1 Module` $\to$ `1.1.1 Detail.` | `1 引言` $\to$ `1.1 子模块` $\to$ `1）细项：` |
 
-### 2.4 一级、二级、三级标题命名规范与标准骨架
-
-1. **编号体例与大小写铁律（全篇统一、严禁混用）**：
-   - **IEEE 期刊**：一级罗马全大写 `I. INTRODUCTION` $\to$ 二级斜体字母 Title Case `A. Related Works` $\to$ 三级行内斜体 `1) MPC-Based Approaches:` $\to$ 四级行内小写 `a) Warm start:`；
-   - **Elsevier 期刊**：一级粗体 Sentence case `1. Introduction` $\to$ 二级斜体 Sentence case `1.1. Problem formulation` $\to$ 三级斜体 Sentence case `3.1.1. Simulation platform`；
-   - **ACM / ML 顶会**：一级粗体 `1 Introduction`（KDD 全大写）$\to$ 二级粗体 Title Case `4.1 Main Modules` $\to$ 三级行内粗体 `4.1.1 Dual-Feature Extractor.` 或全大写 `4.1.1 DEFINITIONS`；
-   - **中文论文**：一级 `1 引言` $\to$ 二级 `1.1 研究背景与问题` $\to$ 三级行内粗体/段落标题 `1）...：` 或 `\paragraph{...。}`。
-2. **命名语法四条硬准则**：
-   - **一级标题（L1）**：1–4 个英文词（中文 2–6 字）的**高度抽象功能名词短语**（如 `Introduction`、`Methodology`、`Experiments`、`Results and Discussions`、`Conclusion`），**严禁把具体路网名、算法缩写串或冗长限定词塞入一级标题**；
-   - **二级标题（L2）**：2–5 个英文词（中文 4–10 字）的**具体子模块名词短语**，按科学依存顺序拆解一级节（实验节推荐四件套：`Experiment Settings` / `Datasets` / `Evaluation Metrics` / `Compared Methods` / `Main Results` / `Ablation & Diagnostic Analysis` / `Limitations`）；
-   - **三级标题（L3）**：用于细粒度模型组件或单维度分析，优先使用紧凑**行内句点/冒号标题**，去掉多余冠词（如用 `Overall performance comparison` 替代 `The comparison of proposed methods and baselines`）；
-   - **零完整句与零营销词**：各级标题一律用客观名词短语，不写动词结论句、不加主观赞美词，除必要缩写定义外不堆砌说明性括号。
-3. **中英文工程实证论文标准三级骨架参考**：
-   - `1 引言`（`1. Introduction`）：`1.1 研究背景与问题` / `1.2 相关研究进展`（三级行内按方法范式归类）/ `1.3 本文贡献与结构安排`（或将 `Related Work` 拆为独立第 2 节）
-   - `2 问题定义与系统建模`（`2. Problem Formulation`）：`2.1 场景与符号定义` / `2.2 物理约束与动作空间` / `2.3 优化目标与评价指标`
-   - `3 控制/优化方法设计`（`3. Methodology`）：`3.1 总体框架` / `3.2 核心模块设计`（三级行内：状态表征、奖励/目标、网络或求解机制）/ `3.3 对比基线与算法流程`
-   - `4 实验设置与结果分析`（`4. Experiments and Results`）：`4.1 仿真平台与数据集` / `4.2 参数配置与对比方法` / `4.3 主对比结果与统计检验` / `4.4 消融、分布与异常诊断` / `4.5 计算开销与局限性`
-   - `5 结论与展望`（`5. Conclusion`）
+### 2.4 章节各级标题极简命名准则
+- **一级标题（L1）**：英文 `1–3` 词、中文 `2–6` 字的标准功能名词（如 `Introduction`, `Problem Formulation`, `Methodology`, `Experiments`, `Conclusion`），严禁塞入具体路网名或算法缩写串。
+- **二级标题（L2）**：英文 `2–5` 词、中文 `4–10` 字的模块名词短语（如 `Experimental Setup`, `Overall Performance`, `Ablation Analysis`, `Computational Overhead`）。
+- **三级标题（L3）**：紧凑名词短语，删去冗余冠词与介词套壳（用 `Overall Performance` 替代 `The Performance Comparison of Proposed Methods and Baselines`）。
+- **零括号与零营销词**：各级章节标题一律采用客观名词短语，不写完整动词句，不加主观修饰词，不附加说明性括号。
 
 ---
 
-## 3. 语言自然度、去 AI 腔与学术表达保护
+## 3. 全文括号严格克制规范
 
-改稿必须按 **“节级目的与顺序 $\to$ 段落功能与衔接 $\to$ 证据到推断桥 $\to$ 句级流畅自然度”** 四步依次推进，严禁只做同义词替换却保留僵化骨架。
+正文括号泛滥是破坏学术阅读节奏与暴露生成式痕迹的首要诱因。全文执行严格的**括号白名单制度**。
 
-### 3.1 高频 AI 腔与病态文风治理表
+### 3.1 括号白名单（全文仅允许以下硬规范括号）
+1. **公式编号与公式引用**：如 `(1)`、`Eq. (1)`、`式 (1)`；
+2. **首次出现的标准缩写定义**：如 `model predictive control (MPC)`、`模型预测控制（MPC）`（首次定义后全文直接使用缩写，严禁重复括注）；
+3. **表头与坐标轴标签中的物理单位**：如表头 `Average Delay (s)`、`平均延误 (s)`、坐标轴 `Travel Distance (km)`；
+4. **多子图编号**：图内、图题及正文引用中的 `(a)`–`(d)`，如 `Fig. 3(a)`、`图 3(a)`；
+5. **期刊强制引文格式**：仅当目标期刊强制采用 Author–Year 体例时允许文献引用圆括号 `(Author, Year)`；IEEE 与中文顺序编码制一律采用方括号 `[1]`。
 
-| 病态模式 | 可观测缺陷特征 | 修复动作与误杀防线 |
+### 3.2 严禁正文解释性括号（自然融入主句改写对照）
+除上述白名单外，**严禁在正文叙述中使用圆括号塞入对比数值、增减幅度、均值与标准差、显著性检验值、场景参数、图表指代或补充旁白**。上述信息必须作为主语、宾语、同位语或状语自然融入主句叙述：
+
+| 常见违规解释性括号类型 | ❌ 违规写法（括号打断阅读节奏） | ✅ 规范写法（自然融入主句叙述） |
 | :--- | :--- | :--- |
-| **空泛开篇与意义拔高** | 放之四海皆准的套话（“随着……不断发展”“具有重要理论与实践意义”“为理解 X 提供重要参考”） | 直接陈述具体研究对象、矛盾或实证变化；保留有据的具体贡献或导航句 |
-| **机械迷你议论文模板** | 相邻多段重复 `泛泛主题句 → 报数据 → 浅解释 → 抽象拔高尾句` 的固定四拍 | 重分配各段独立科学职责（对照、辨析、异常诊断、边界界定），合并重复铺垫，允许段落直落事实或条件收束 |
-| **连用枚举脚手架** | 相邻小节或段落反复落入 `有 N 点原因：第一…第二…第三…` 或通篇 `\textbf{标题：}` 报告体项目符号 | 仅在真正并行步骤、贡献清单或参数表保留编号；其余改写为因果链、直接对比或连贯学术散文 |
-| **正文括号过载 `(...)`** | 在叙述句中塞入多子句补充、分号参数串、长比较数值或大段解释性旁白，打断阅读节奏 | 将比较数值、条件与解释自然融入主句或从句；括号仅保留给**首次缩写、文献引用、图表交叉引用、标准统计量与简短单位** |
-| **代码式符号与箭头堆砌** | 讨论/摘要/结论中反复出现 `Ep 30→35 (6.38→6.87)`、大段斜杠连串或直接泄露 `.m` 源码文件名与内部变量名 | 符号在方法/公式/表头定义一次即可；叙述性正文（尤其摘要、讨论、结论）优先使用自然领域短语，非工程实现节不泄露源码文件名 |
-| **报告体装饰加粗** | 在连续正文中随处 `\textbf{...}` 强调普通数字、形容词或用粗体冒号充当段首标签 | 改为连续纯文本学术叙述，依靠句序、主语与精准数字传递重点（仅标题、表头、表格最优值等排版规范处使用加粗） |
-| **戏剧化夸大动词** | 用“急剧崩溃”“飙升”“完美碾压”“引人注目地”渲染普通数值变化 | 改用平实克制动词（“上升”“下降”“低于”“与……无显著差异”），仅在量级确属异常时如实量化 |
-| **模糊集体归因** | “大量研究表明”“已有文献广泛指出”后附一串未指明具体发现的引文 | 指明具体文献的实际研究对象、条件与结论，或直接基于既有共识陈述 |
-| **编辑/审稿过程残留** | 出现“当前版本”“按高精度 CSV 复算”“代码中 v2 指纹反映此前调整”等面向协作/修订历史的叙述 | 彻底清除过程叙述与修订痕迹，只呈现当前稳态科学论证 |
-
-### 3.2 学术表达保护与双层删除门禁（避免“过度清洗”）
-在删减或压缩任何疑似冗余句前，必须先回答“删掉它是否会丢失事实、逻辑或跨节依赖”，执行**双层门禁**：
-1. **段落层门禁**：确认该句在段落中的角色（前提、证据、推断、边界、衔接）是否仍由保留文本完整承接；若无承接，只修表层措辞，绝不删实质内容。
-2. **全稿层门禁**：检查该句是否承担全稿唯一消费功能——如引言提出的空白（讨论/结论呼应）、全稿唯一一次术语定义、某图表/公式/附录的唯一正文入口或某文献的唯一引用；触及此类依赖时须核查远端后再决定保留或重写。
-3. **受保护的合法学术形式（非缺陷，不可机械清除）**：
-   - 准确反映证据距离的校准模态词（`可能`、`提示`、`与……一致`、`may`、`suggests`）；
-   - 有充分依据的直接断言（`表明`、`证明`、`establishes`）；
-   - 聚焦方法与对象的功能性被动语态，以及维护概念精准的**必要术语重复**（严禁为追求词藻多变而用近义词破坏术语一致性）。
+| **对比数值与增减幅度** | 所提方法显著降低了路网延误（由 48.2 s 降至 39.5 s，降幅达 18.0%）。 | 所提方法将路网平均延误由 48.2 s 降至 39.5 s，较基线降低 18.0%。 |
+| **标准差与统计检验量** | `MPC-RL` 取得了最高通行量（`1842 ± 26 veh/h`, `p < 0.01`）。 | `MPC-RL` 的通行量达到 `1842 ± 26 veh/h`，在显著性水平 $p < 0.01$ 下优于全部对比基线。 |
+| **场景参数与实验条件** | 在高峰需求场景（输入流量 `3600 veh/h`，控制步长 `5 s`）下开展对比。 | 实验在输入流量 `3600 veh/h`、控制步长 `5 s` 的高峰需求场景下开展对比。 |
+| **图表交叉引用** | 过饱和条件下基线排队长度迅速发散（见图 4(a) 和表 2）。 | 图 4(a) 与表 2 的结果表明，过饱和条件下基线方法的排队长度迅速发散。 |
+| **英文定量对比句** | Method A outperforms Method B (`24.3 ± 1.1 s` vs. `29.8 ± 1.6 s`, `-18.5%`, `p = 0.004`). | Method A reduces average delay by 18.5% from `29.8 ± 1.6 s` under Method B to `24.3 ± 1.1 s` with $p = 0.004$. |
 
 ---
 
-## 4. 去防御性写作与“一次边界”原则
+## 4. 图题、表题极简化与 IEEE 多子图规范
 
-面对严苛审稿意见修订时，极易产生“过度防御性写作”——在每个小节末尾追加免责声明或连续叠加多个自我削弱句。必须遵守以下规范：
+### 4.1 图题与表题极简化（零说明性括号）
+1. **一眼看懂核心内容**：正文图题（`\caption`）、表题及图内标题必须简明直陈核心比较对象或物理量，**严禁在图题与表题中添加任何说明性括号**。
+2. **说明性口径全部移出标题**：随机种子组数、滑动平均窗口宽度、粗体/下划线最优说明、对比方法发表年份或出处、误差棒定义、统计检验符号等**一律移出图题与表题**，按职责归入实验正文叙述或极简表注（Table Footnote）。
+   - ❌ 违规表题：`TABLE II: Performance Comparison Across Benchmark Networks (10 Random Seeds, Mean ± Std, Bold Indicates Best)`
+   - ✅ 规范表题：`TABLE II: Performance Comparison Across Benchmark Networks` / `表 2 基准路网控制性能对比`
+     - 对应极简表注：`Note: Values represent mean ± standard deviation across 10 random seeds; boldface denotes the best result per column.` / `注：表中数据为 10 组随机种子下的均值 ± 标准差，粗体表示各列最优值。`
+   - ❌ 违规单图图题：`Fig. 3. Training reward curves on the grid network (20-episode moving average, compared with KDD 2024 baseline).`
+   - ✅ 规范单图图题：`Fig. 3. Training convergence curves on the grid network.` / `图 3 网格路网训练收敛曲线`（滑动窗口在正文引用处自然说明：`Fig. 3 plots the training reward trajectories smoothed with a 20-episode moving window.` / `图 3 给出了经 20 回合滑动平均平滑后的训练奖励轨迹。`）
 
-1. **把谨慎写进命题本身，而非尾随免责**：优先通过精确限定主语、范围、尺度与模态直接写出有界命题（例如直接写“在单一训练种子与同需求 10 粒测试种子下，……”），一旦命题本身已完成边界校准，**立即停止追加免责尾句**。
-2. **一次边界原则（Once-Bounded Invariant）**：
-   - 每一项独立的方法边界或实验局限（如单训练种子、1-hop 映射、无消融归因耦合、参考线口径差异）**只在其归属层级完整陈述一次**（定义处或局限节）；
-   - 其余章节仅在直接影响该处推断时用半句简明点到为止，**严禁在每个小节末尾、每张图注/表注中反复复读同一免责声明**。
-3. **区分诚实科学边界与无端自我贬损**：遵循既定发表方法或合理工程设定时平实正面陈述，不以“本文并非……”“本着审慎原则……”等防御性道歉句开篇。
-4. **防卫句五分法处置（`KEEP / TIGHTEN / RELOCATE / QUERY / CUT`）**：
-   - `KEEP`：删除会导致读者误判范围、证据强度或可复现性的负载边界；
-   - `TIGHTEN`：把冗长防卫腔压紧为命题内的简洁限定条件；
-   - `RELOCATE`：把错置在结果/摘要/图注中的方法前提或局限迁回方法节或局限节；
-   - `CUT`：删去重复同一边界的尾随制动段、针对无人主张的过度强论点的预先反驳（prebuttal）及无端自贬；
-   - `QUERY`：当把防御性退让改为正面主张涉及作者科学立场取舍时，提供可直接采纳的正面表述交由作者确认。
+### 4.2 多子图 IEEE 体例规范（标号与图内完全一致）
+1. **紧跟极简主标题列出子图**：多子图图题严格按 IEEE 体例，在极简主标题后紧接列出 `(a) ...; (b) ...` 子图核心内容，不附加冗余括号解释，不在图题中提前下实验结论。
+2. **标号格式 100% 对齐**：图题中的子图标号 `(a)`, `(b)`, `(c)`, `(d)` 必须与 MATLAB 图内绘制的子图角标以及正文中的子图引用（如 `Fig. 4(a)`、`图 4(a)`）在括号样式与字母大小写上完全一致，严禁出现图内标 `(a)` 而图题写 `Panel A` 或 `面板 a` 的体例混杂。
+   - ✅ 英文标准多子图图题：`Fig. 4. Traffic dynamics under peak demand: (a) average queue length; (b) intersection throughput; (c) phase switching rate.`
+   - ✅ 中文标准多子图图题：`图 4 高峰需求下的交通状态演化对比：(a) 平均排队长度；(b) 交叉口通行量；(c) 相位切换频率。`
+
+### 4.3 表注与图题禁令
+- 图题与极简表注仅作客观指代与符号说明，**严禁在图题或表注中复述正文实验发现、使用“显著优于”等评判性措辞，或塞入防卫性免责声明**。
 
 ---
 
-## 5. 术语纪律、图表题注与表格注脚规范
+## 5. 去 AI 腔、去冗余与自然学术表达
 
-### 5.1 领域期刊原生术语铁律、自研算法原生范式保护与一义一词锁死
-1. **全流程使用目标领域标准学术词汇，严禁生搬计算机/系统调度/软件工程黑话**：从设计文档、代码注释、实验日志、图表标签到学术论文正文、标题、符号表及题注，必须全程采用目标领域常规期刊（如交通控制领域 *TR-C / IEEE TITS / IEEE TCST*、运筹优化领域 *EJOR / COR*、控制理论领域 *Automatica / IEEE TAC*、进化与智能优化领域 *IEEE TEVC / SWEVO*）的通行标准表述，**严禁在任何阶段混入或硬翻计算机操作系统、任务调度或软件工程黑话**。
+改稿遵循 **“章节职责去重 $\to$ 段落逻辑推进 $\to$ 证据推断衔接 $\to$ 句式自然度打磨”** 四步顺序，严禁保留僵化模板仅做同义词替换。
 
-| 禁止混入的计算机/调度/软件工程黑话 | 目标领域常规期刊标准表述（中 / 英） |
+### 5.1 自然学术句式六项硬准则（兼顾地道学术感与低 AI 率）
+1. **短长句自然交替，打破均质句长**：避免全段每句均为 20–25 词的等长复合句；用简短有力的事实句或转折句（英文 8–14 词、中文 12–22 字）切入或收束，与承载多维对比或机制推导的复合句交替排布。
+2. **禁用破折号长插入语**：严禁在句中使用 `— ... —` 或 `——……——` 嵌入长夹注（高显著度生成式指纹），一律拆为独立分句或改写为常规主从句。
+3. **禁用高频现在分词伴随尾句**：严禁在句末习惯性拖带 `, confirming...`、`, reflecting...`、`, demonstrating...`、`, highlighting...`、`, underscoring...`、`, indicating...`（及中文“，从而印证了……”“，这反映了……”“，凸显了……”）。若需表达因果或机制印证，直接另起短句或使用明确谓语动词证明。
+4. **禁用机械枚举套路**：除严格按序执行的算法步骤外，严禁在原因分析、结果对比或讨论段连续套用 `First, ... Second, ... Third, ...`（或中文“首先……其次……再次……最后……”）以及通篇 `\textbf{小标题：}` 式的报告体项目列表，改用因果链、对比转折或具体对象主语自然衔接。
+5. **禁用空泛营销连接词与高 AI 率词汇**：
+
+| 严禁使用的空泛连接词 / 高 AI 率词 | 推荐的平实学术替代 |
 | :--- | :--- |
-| 防饥饿 / 反饥饿 (`starvation prevention`) | 最大红灯时间约束 / 最大等待时间约束 (`maximum red time / waiting time constraint`) |
-| 前置门禁 / 冻结门禁 (`pre-flight gate`) | 实验前一致性校验 / 数值与模型验证 (`pre-experiment validation / numerical verification`) |
-| Fail-Fast 断言 / 零兜底 / 验死 (`fail-fast assertion`) | 严格硬约束校验 / 可行性核验 (`strict constraint checking / feasibility verification`) |
-| 缓存指纹 / 防脏读 (`cache fingerprint`) | 参数与模型权重一致性校验签名 (`parameter and weight consistency signature`) |
-| 墙钟时间 (`wall-clock time`) | 计算时间 / 运行时间 (`computation time / runtime`) |
-| 烘焙数据 (`baked .mat`) | 预处理算例归档 (`preprocessed dataset archive`) |
-| 展平并行 / 冷启动 / 热态 (`flattened parallel / cold-warm`) | 任务级多核并行计算 / 首次初始化开销 / 稳态计算耗时 (`task-level parallel execution / initialization overhead / steady-state runtime`) |
-| 死维 / 空转 / 偷跑 (`dead dimension / spin / extra eval`) | 零方差常数特征 / 无改进邻域移动 / 超额函数评价 (`zero-variance feature / non-improving move / excess function evaluations`) |
-| 吞吐（用于描述程序运行效率，易与交通流混淆） | 计算效率 / 仿真加速比 (`computational efficiency / simulation speedup`)；交通论文中“吞吐量 (`throughput`)”专指路网或交叉口车辆通行量 |
-| 槽位 / 填充槽 (`slot / padding slot`) | 统一维度相位对齐表征 / 补零对齐 (`zero-padded phase representation`) |
-| 活跃块分层 PER / 双端合法掩码等过度工程造词 | 分层优先级经验回放 (`stratified PER`)；行为与目标双端可行相位掩码 / 无效动作掩码 (`feasible phase masking / invalid action masking, IAM`) |
-| 无幸存者偏差口径（生搬统计黑话） | 计入未完成行程车辆的全量统计口径 (`full-vehicle evaluation including unfinished trips`) |
-| 多重计算机修饰词堆砌（如“去中心化异构独立双流架构”） | 去中心化独立强化学习架构 (`decentralized / independent RL`) + 各交叉口独立 Dueling 网络 |
+| `Consequently` / `Remarkably` / `Notably` / `Crucially` / `Importantly` | 无须句首感叹副词则直接删去，或按严格逻辑关系改用 `Therefore` / `In contrast` / `Specifically` |
+| `Delve into` / `Explore deeply`（深入探讨） | `Analyze` / `Examine` / `Evaluate`（分析 / 考察 / 评估） |
+| `Underscore` / `Highlight` / `Showcase`（凸显 / 彰显） | `Show` / `Indicate` / `Reveal` / 直接陈述定量差值 |
+| `Pave the way for` / `Shed light on`（铺平道路 / 提供深刻启示） | 直接指明具体扩展条件或可验证推论，或直接删除空泛拔高尾句 |
+| `Harness` / `Leverage`（泛化滥用“赋能 / 充分利用”） | `Use` / `Adopt` / `Incorporate` / `Integrate`（采用 / 引入 / 融合） |
+| 中文“值得注意的是 / 令人瞩目的是 / 至关重要 / 完美契合” | 直接删去修饰外壳，用主语加实测数值开口直陈 |
 
-2. **自研新算法保留原生设计范式与灵感概念体系（严禁抹平为普通通用算子名）**：
-   - 当论文提出自主设计的新型智能优化或元启发式算法时——正如遗传算法以“染色体 / 基因 / 交叉 / 变异”阐述算法机制、蚁群算法以“蚂蚁觅食 / 信息素 / 挥发”阐述机制、模拟退火以“退火 / 温度 / 冷却”阐述机制、分级诊疗优化（`TDO / MO-TDO`）以“住院部病床与患者 / 电子病历 / 首诊医师分诊 / 普科门诊与靶向专科 / 二级诊费 / 模拟退火留观 / 多学科会诊移植 `MDT` / 康复档案”阐述机制——**自研算法章节、流程图与机理解析图必须完整保留其原创设计思路与原生概念术语**，并在方法节首次引入时以“原生概念 — 数学符号 — 优化含义”对照表建立严格数学形式化定义，**严禁在写作或改稿时把自研算法的原生概念体系强行改写为无辨识度的常规运筹通用算子名**。
-   - 与此同时，具体应用问题的物理建模、对比基线方法与实验评价指标仍严格采用目标应用学科的标准术语，做到“自研算法范式鲜明统一、领域问题与实验表述严谨规范”。
+6. **具体主语驱动**：少用空洞形式主语（`It is worth noting that...` / `There is a phenomenon that...`），直接以算法、模块、方程、物理指标或图表作主语。
 
-3. **除纯数理推导外，优先采用工程直观表达，规避生涩黑话**：
+### 5.2 结构去重与防卫废话清理
+1. **引言与相关工作零重复空白**：写作或改稿时对照核查 `Introduction` 与 `Related Work`；引言只点出驱动本研究的核心瓶颈与问题切口，相关工作按方法流派展开具体技术机制对比，**绝不在两节重复叙述同一套“现有研究缺乏 X、忽视了 Y”**。
+2. **直接删除无价值预先反驳句（Prebuttal）**：不为常规合理设定做心虚辩护，直接删除“需要指出的是，本文并非旨在……”“尽管本文未考虑……，但这并不影响……”“本着审慎客观的原则……”等无信息增量的防卫废话。
+3. **真实局限遵循“一次边界”原则**：
+   - 将真实的实验或模型适用范围直接写进命题限定语中，例如：“在 10 组随机种子评估下，`MPC-RL` 将干道平均延误降低 14.6%。”命题一旦有界，立即停止追加免责尾句。
+   - 每一项真实的独立局限全篇**仅在其归属层级（方法假设处或局限性小节）完整陈述一次**，严禁在各小节末尾、摘要与表注中反复复读同一免责声明。
+   - 改稿处置既有防卫句遵循五分法：保留必要负载边界（`KEEP`）、压紧为句内简洁限定词（`TIGHTEN`）、迁回方法或局限归属节（`RELOCATE`）、直接删除重复制动句与空洞预先反驳（`CUT`）、涉及科学立场变动时交作者确认（`QUERY`）。
 
-| 尽量避免的生涩表述 | 推荐的平实直观替代（中 / 英） |
+### 5.3 合法学术表达保护（防止过度删改损伤逻辑）
+删减冗余前必须核查两项依赖：**段落内角色承接**（前提、证据、推断或转折未被截断）与**全稿唯一消费点**（唯一缩写定义、唯一图表/公式正文入口、唯一文献引用未被误删）。保护以下地道学术表达：准确校准证据强度的模态词（`may`, `suggests` / `可能`、`提示`）、有充分证据支撑的直接判断（`demonstrates`, `establishes` / `表明`、`证实`）、聚焦受事对象的功能性被动语态，以及维护概念严谨的**必要核心术语重复**（严禁为追求词藻变换而用近义词替换核心专业术语）。
+
+---
+
+## 6. 学科标准术语规范与自研算法原生范式
+
+### 6.1 严禁用计算机/系统调度黑话替代目标学科标准术语
+全文从标题、正文、符号表到图表标签，一律采用目标学科常规期刊（如交通控制 *TR-C / IEEE TITS / IEEE TCST*、运筹优化 *EJOR / COR*、控制理论 *Automatica / IEEE TAC*、进化计算 *IEEE TEVC*）的标准学术术语，严禁混入计算机系统、操作系统调度或软件工程俚语：
+
+| 严禁混入的计算机/调度/软件工程黑话 | 目标学科常规期刊标准学术术语（中 / 英） |
 | :--- | :--- |
-| 右偏 / 偏态分布 (`right-skewed`) | 常态偏低、高峰突出 / `concentrated at low levels with sharp peaks` |
-| 异方差 / 同方差 (`hetero-/homoscedastic`) | 不同时段波动幅度差异大 / 全局固定波动幅度 |
-| 跨期 (`intertemporal`) | 跨时段 / 随时间推移 / `across time periods` |
-| 分布反演 (`CDF inversion`) | 按目标比例查出对应分位数 |
-| 贝叶斯最优 (`Bayes-optimal`) | 理论最优解 / `theoretically optimal decision` |
+| 防饥饿 / 反饥饿（`starvation prevention`） | 最大红灯时间约束 / 最大等待时间约束（`maximum red time / waiting time constraint`） |
+| 前置门禁 / 冻结门禁（`pre-flight gate`） | 实验前一致性校验 / 数值验证（`pre-experiment validation / numerical verification`） |
+| 零兜底 / Fail-Fast / 验死（`fail-fast`） | 严格硬约束核验 / 可行性校验（`strict constraint checking / feasibility verification`） |
+| 缓存指纹 / 防脏读（`cache fingerprint`） | 参数与权重一致性签名（`parameter and weight consistency signature`） |
+| 墙钟时间（`wall-clock time`） | 计算时间 / 运行时间（`computation time / runtime`） |
+| 烘焙数据（`baked .mat`） | 预处理算例归档（`preprocessed dataset archive`） |
+| 展平并行 / 冷启动 / 热态 | 单层任务级多核并行 / 初始化开销 / 稳态运行时间（`task-level parallel execution / initialization overhead / steady-state runtime`） |
+| 死维 / 空转 / 偷跑 | 零方差常数特征 / 无改进邻域移动 / 超额函数评价（`zero-variance feature / non-improving move / excess function evaluations`） |
+| 程序吞吐（易与交通流指标混淆） | 计算效率 / 仿真加速比（`computational efficiency / simulation speedup`）；交通领域 `throughput` 专指车辆通行量 |
+| 槽位 / 填充槽（`padding slot`） | 固定维度相位补零对齐表征（`zero-padded phase representation`） |
+| 无幸存者偏差口径（生搬统计俚语） | 计入未完成行程车辆的全量统计口径（`full-vehicle accounting including unfinished trips`） |
+| 堆砌系统修饰词（“去中心化异构独立双流架构”） | 分散式独立强化学习架构配各节点独立竞争网络（`decentralized RL with independent dueling networks`） |
 
-- 全文锁定唯一术语对，禁止混用近义词；高频直译防雷：运力配置 $\to$ `capacity/fleet allocation`（非 `ride-matching`），体感温度 $\to$ `apparent temperature`（非 `wind chill`），分位数交叉 $\to$ `quantile crossing`（非 `quantile overlap`）。
-
-### 5.2 图表题注与表格注脚规范（“客观读图说明书”）
-与第 6 节“**图标题极简、禁用说明性括号**”规范形成分工——图内标题仅留 2–5 词极简主题（允许标准子图编号 `(a)` 与必要物理单位如 `(km)`，严禁堆砌种子、统计口径、方法出处等说明性括号），而样本量、种子、误差定义与对比口径由正文图注承担：
-1. **图注三步结构**：
-   - **第 1 句（呈现对象）**：用客观描述句说明图表包含什么（对象、场景、比较维度、图型），**只写“展示什么”，不写“证明什么”**；
-   - **按阅读顺序定义面板与要素**：逐一界定面板 `a`、`b`、`c`、`d` 的变量与条件，解释非显而易见的线型、颜色、误差棒类型（均值 $\pm$ 标准差 / 95% CI / IQR）、样本计数 $n$ 的单位与统计显著性符号（代表性单种子曲线/地图必须标明对应种子号）；
-   - **仅保留读图必需口径**：省略详细方法步骤与正文结果复述。
-2. **图注禁令**：严禁在图注中叙述实验发现、下机制结论、加评判副词（“显著地”“值得注意的是”“与……一致”），严禁把整段防卫性免责塞进图注。
-3. **表格注脚克制**：仅解释表头未覆盖的非显而易见符号、统计检验/校正口径或真实数据异常；列标题已自明时不加冗余注脚，不抄写正文方法或结果。
-
----
-
-## 6. 参考文献规范与学术合规底线
-
-1. **格式统一**：IEEE 采用方括号顺序编号 `[1], [2]`；Elsevier / 交通运筹类按期刊采用 `Author–Year` 或顺序编号；**正文与文末列表体例必须 100% 一致**，严禁混用。
-2. **与 Zotero 1:1 对齐**：正文引文与项目 Zotero 目标文件夹严格一一对应，清理删段遗留的无效引用；出版年份以正式卷期年为准。
-3. **引文核验与双方向检索**：确认被引作者确实提出所归属的论点且对象、条件、尺度可比；禁止凭记忆凑引文或用高引次数代替论证。
-4. **学术合规红线（IEEE PSPB / COPE）**：严禁无引号逐字照搬他人原文（即使标引仍属抄袭）；观点借鉴必须改写 + 标注引用，确需原句短引须核验原文并加双引号与出处；外部插图须重绘或注明来源。
+### 6.2 自研新算法原生设计范式保护与全文一义一词锁定
+1. **自研算法保留原创概念体系**：当论文提出新型启发式、元启发式或智能优化算法时，算法章节、伪代码与机理解析图必须完整保留其原创概念术语，并在首次引入时通过“原生概念 — 数学符号 — 优化定义”对照表给出严格数学形式化定义，严禁将其改写为无辨识度的普通运筹通用算子名；与此同时，应用问题物理建模、对比基线与评价指标严格采用目标应用学科标准术语。
+2. **平实直观优先与一义一词锁定**：非纯数理推导场景下，优先用直观工程表述替代生涩统计黑话（如用“跨时段 / `across time periods`”替代“跨期 / `intertemporal`”，用“常态偏低且高峰突出”替代生硬堆砌“右偏异方差”）；全篇锁定唯一中英术语映射对，严禁混用近义词。
 
 ---
 
-## 7. 逐节逐段双语句式模板库与仿写避坑红线
+## 7. 参考文献顺序重排、去重、复引频次控制与学术合规底线
 
-以下模板融合 *Academic Phrasebank* 工程惯例与 IEEE TCST / Elsevier TR-C / ACM KDD / ICML / NeurIPS 五篇强相关顶刊顶会实证推进逻辑（英文稿可直接套用骨架，中文稿按对应句序先行起草）：
+严禁在任何阶段虚构、臆测或编造不存在的文献。参考文献管理与专项核查必须同时满足以下五项规范：
 
-### 7.1 Abstract（单段 4–6 句紧凑闭环）
-1. **领域锚定**：`[Topic] plays a critical role in [macro goal].` / 中文：`降低[核心指标]是[领域问题]的关键目标。`
-2. **具体局限**：`Existing work mainly relies on [assumption]. However, [concrete failure mode] under [real condition].` / 中文：`现有研究多依赖[常规假设]，在[真实条件]下易引发[具体失真或局限]。`
-3. **方法与硬约束**：`To address these issues, this paper presents [Method], integrating [Module 1] and [Module 2] under [Constraints].` / 中文：`针对上述问题，本文在[统一硬约束]下构建了[方法名]，融合[核心机制 1]与[核心机制 2]。`
-4. **实验与定量主结论**：`Empirical evaluations on [Benchmark] demonstrate that [Method] reduces [Metric] by [X]% compared with [Baseline], while [nuanced/boundary finding].` / 中文：`在[基准与种子设置]上的对比实验表明，[方法名]将[主指标]较[基线]降低 [X]%，同时[客观中性或边界结论]。`
+### 7.1 全局按首次出现顺序严格重排编号（IEEE 与顺序编码制）
+1. **严格连续递增编号**：从正文 `I. INTRODUCTION`（或中文 `1 引言`）第一处引文开始，按每篇文献在正文中**首次出现的先后顺序**重新编号为 `[1], [2], [3], ...`，确保严格连续递增、无跳号、无倒序。**图表内的引文按该图表在正文中首次被引用的位置计入全局顺序**。
+2. **正文与 `REFERENCES` 100% 一一对应**：同步重排文末 `REFERENCES` 列表的序号与条目顺序，彻底清除所有未在正文中被引用的悬空条目，以及删减统计检验表/消融段后失去正文锚点的孤立文献（注：仅当目标期刊强制采用 Author–Year 体例时，文末列表按作者姓氏字母排序，同样须清除全部悬空条目）。
+3. **IEEE 标准引文书写格式**：英文稿引文方括号前留一空格并紧贴句末标点前（如 `... bottleneck [1].`）；同一处引用多篇文献时严格按升序排列，两篇写为 `[1], [2]`，三篇及以上连续编号写为 `[1]–[3]`，非连续编号写为 `[1], [3], [5]`（IEEE 体例独立加方括号，不写 `[1, 2]`；中文期刊按国标写为 `[1-3]` 或 `[1, 3]`，全篇体例 100% 统一零混排）。
 
-### 7.2 Introduction（典型 4 段推进）
-- **第 1 段（定量事实/物理瓶颈切入）**：`Field/Traffic studies show that [X–Y]% of [loss] arises from [bottleneck] [ref]. Hence, optimizing [control object] under [constraints] directly reduces [metric].` / 中文：`实测研究表明，[X–Y]% 的[损耗]源于[物理瓶颈][引文]。因此，在[约束]下优化[对象]对降低[目标]具有直接作用。`
-- **第 2–3 段（按范式归类综述 $\to$ 共性局限）**：`Existing [Family A] methods [refs] improve [aspect] via [mechanism]. Although these approaches perform well under [ideal condition], they suffer from two limitations: (1) ... (2) ....` / 中文：`现有[范式 A]方法[引文]通过[机制]改善了[指标]；但这类方法依赖[假设]，在[真实条件]下存在[共性局限 1]与[共性局限 2]。`
-- **第 4 段（研究问题与编号贡献 + 期刊版结构导览）**：`To bridge this gap, this study establishes: (1) ...; (2) ...; (3) ....`（期刊版可补 1 句：`The remainder of this paper is organized as follows. Section II formulates...`）/ 中文：`针对上述不足，本文的主要工作包括：（1）构建……；（2）设计……；（3）实证分析……。（期刊版可附：全文其余部分安排如下：第 2 节……）`
+### 7.2 `Related Work` 内部子节去重（一文一子节 + 缺口显式提示）
+1. **跨子节零重复评述**：逐一核查 `Related Work` 下设的所有小节，消除同一篇文献在多个子节中反复出现、重复介绍的现象；每篇文献**仅保留在其技术路线最贴合的唯一一个子节**中展开评述。
+2. **单薄子节缺口提示（严禁凑数或虚构）**：若某子节在删除跨子节重复引文后文献支撑不足、论述单薄，必须在修订说明或核查表中**明确指出该子节缺少文献的具体位置与建议补充的文献主题方向**，供作者补充真实文献（或经作者授权检索实查学术数据库核验后引入），**严禁拿旧文献跨子节凑数，更严禁凭空编造新文献**。
 
-### 7.3 Problem Formulation & Methodology（符号 $\to$ 建模 $\to$ 子模块 3 句结构）
-- **场景定义与符号约定**：`The problem is formulated as [MDP / discrete optimization], defined by [sets/tuple]. Notation is summarized in Table X; for brevity, the index i is omitted hereinafter.` / 中文：`本文将[问题]建模为[数学框架]。核心符号与量纲汇总于表 X；在不引起歧义时下文省去下标 $i$。`
-- **决策与硬约束**：`At each discrete step k, the controller observes [local state] and selects [action] strictly within the feasible set [A_legal] defined in Eq. (X).` / 中文：`在每个离散步 $k$，控制器基于局部观测[状态]在式 (X) 定义的前置合法集合内选相。`
-- **子模块黄金三句（不足 $\to$ 公式 $\to$ 作用）**：`While [existing representation] captures [A], it neglects [B]. We therefore introduce [module] as Eq. (X), which enables [concrete effect].` / 中文：`[常规特征]虽刻画了[A]，但忽略了[B]。为此，本文引入式 (X) 所示的[模块]，使控制器能够在[条件]下实现[具体行为]。`
+### 7.3 跨章节按文献功能控制引用频次（杜绝过度复引）
+按文献承担的学术功能严格限制全篇总引用次数，清除无实质信息增量的习惯性重复挂号：
 
-### 7.4 Experiments Setup & Results（平台 $\to$ 主表 $\to$ 异常机理 $\to$ 敏感性/开销）
-- **平台、硬件与公平性**：`Simulations are executed on [Simulator vX] using [exact CPU/GPU & RAM]. All methods share identical [sensing radius / step size / evaluation budget] for fair comparison.` / 中文：`实验在 [仿真器与版本] 及 [精确 CPU/GPU 硬件] 上执行；全部对比方法采用一致的[感知范围、步长与训练/评价预算]。`
-- **主表解读**：`Table X reports [metrics] averaged over [N] paired seeds, where boldface marks the sample best. Across all seeds, [Method A] reduces [Metric] by [X]% over [Method B] (paired Wilcoxon p = ...), whereas no statistically significant difference is observed between [A] and [C] (p in [...]).` / 中文：`表 X 汇总了 [N] 粒配对测试种子上的均值与标准差（粗体为列均值最优）。[方法 A] 较 [方法 B] 降低[指标] [X]%（配对校正 $p = \dots$），而与 [方法 C] 在全部指标上无统计显著差异（$p \in [\dots]$）。`
-- **曲线与异常/负结果诊断**：`Figure X illustrates the [W]-step smoothed trajectories under [Seed]. Notably, [Baseline] exhibits [degradation/instability] at [node/scenario], which stems from [underlying structural cause].` / 中文：`图 X 展示了 [种子号] 下经 [W] 步平滑的动态轨迹。在[特定节点/场景]上，[基线]出现[具体退化]，其底层成因在于[拓扑或建模机理]。`
-- **敏感性与在线开销**：`As [parameter] varies from [A] to [B], [Metric 1] stays stable while [Metric 2] rises. Table X shows an online decision latency of [X ms] per step, accounting for less than [Y]% of the [Δt] control interval.` / 中文：`当[参数]由 [A] 增至 [B] 时，[指标 1] 稳定而[指标 2] 上升。表 X 实测单步在线耗时为 [X ms]，不足控制步长 [Δt] 的 [Y]%。`
+| 文献功能类别 | 允许引用的章节位置 | 全篇引用次数上限 | 明确禁令 |
+| :--- | :--- | :--- | :--- |
+| **综述类文献** | `Introduction` 或 `Related Work` 开篇处 | **1 次** | 严禁在方法、实验、结果或结论中重复引用同一综述 |
+| **数据集 / 基准文献** | 正式介绍数据集出处处（或 `Introduction` 与 `Experimental Setup` 各 1 次） | **1–2 次** | 删去方法节、结果分析与结论中的冗余数据集挂号 |
+| **对比基线与沿用方法文献** | `Related Work` 综述脉络时 1 次；`Methodology / Compared Baselines` 交代实现或公式来源时 1 次 | **≤ 2 次** | **`Results`、`Discussion` 与 `Conclusion` 中直接写算法名，不再重复加引用编号** |
 
-### 7.5 Limitations & Conclusion（分点边界 + 精炼收束）
-- **分点局限与拓展**：`Several boundaries constrain these findings: 1) [Boundary 1]; 2) [Boundary 2]. Future work will extend the framework to [Concrete Test 1] and [Concrete Test 2].` / 中文：`本研究结论受以下边界条件约束：1）……；2）……。后续工作将扩展至[具体验证 1]与[具体验证 2]。`
-- **精炼结论**：`This paper presented [Framework/Method] for [Problem]. Experiments on [Benchmark] show that [Key Quantitative Finding] while revealing [Key Boundary], providing [concrete engineering takeaway].` / 中文：`本文面向[问题]构建了[框架/方法]。在[基准]上的实证表明，[核心定量结果]，同时揭示了[关键边界]，为[具体工程应用]提供了实证参考。`
+### 7.4 参考文献专项核查与修订的标准交付流程
+当对稿件执行参考文献专项核查与修订时，严格按先后两步输出：
+1. **先输出《引用核查与重排对照表》**：完整列明（a）`旧编号 → 新编号` 映射（标注已清除的未引悬空条目）；（b）每篇文献全篇出现的章节分布与总次数；（c）本次删去的重复或超频引用位置；（d）`Related Work` 中因去重而需补充真实新文献的子节位置与主题方向提示。
+2. **再输出修订后的完整正文引文与重排后的 `REFERENCES` 列表**：确保正文编号与文末列表 100% 匹配，零跳号、零倒序、零虚构。
 
-### 7.6 仿写顶刊/顶会范文的四条避坑红线
-1. **拒学营销与同义复读句**：部分顶会原文会在结果与结论段连用 `"validates the effectiveness... highlights its potential... underlines the robustness... reinforces the effectiveness and efficacy"` 或 `"inventively design / of great significance"`，仿写时必须剔除，改用克制的事实与数值句。
-2. **拒报单种子伪零方差**：杜绝表格中出现无说明的 `± 0.00` 单次运行方差，必须明示种子数与方差含义。
-3. **拒抄冗长带冠词子标题**：将 `The comparison of proposed methods and baselines` 类长标题压缩为 `Overall performance comparison`。
-4. **主动吸收优质范式**：重点借鉴控制顶刊的集中符号表、硬件/计算开销交代与独立分点局限节，以及基准顶会直面基线发散与算法不稳定性的诚实分析写法。
+### 7.5 Zotero 对齐与学术合规红线（IEEE PSPB / COPE）
+- 正文最终保留的文献与项目 Zotero 目标文件夹保持 1:1 同步；每条引文均须核实被引原文确有对应观点且实验条件可比，严禁无引号逐字照搬他人原文语句，借鉴观点必须彻底改写句法并规范标引。
 
 ---
 
-## 8. 双轴审查、跨节一致性与交付前 10 项硬门禁
+## 8. 逐节双语句式模板库（零解释性括号 · 低 AI 率示范）
 
-### 8.1 双轴审查模型（改稿与终审必走流程）
-实质性改稿、重写摘要/结论、或全文终审时，按三阶段串行把关（**流畅文笔绝不能掩盖科学证据缺陷，科学正确也不能豁免结构混乱与冗余复读**）：
-1. **证据门禁**：核对所有关键数值、图表、方法条件与文献出处是否齐全；有缺口直接标明，不靠措辞掩盖。
-2. **科学忠实度轴（Scientific Fidelity）**：检查对象标识、数值/单位/精度、推断桥、因果与模态力度、正负结果平衡及作者确认立场是否 100% 保真。
-3. **论证与体裁轴（Argument & Genre）**：检查读者落脚点、段落递增进展（每段是否带来新理解/对比/排除）、分节体裁契合度、去 AI 腔自然度与“一次边界”防卫清理。
+以下双语骨架严格遵循“零解释性括号、短长句交替、具体主语、统一随机种子表述、参数表化”规范：
 
-### 8.2 跨节 6 维一致性核查
-完稿通读核对：（1）**对象标识**（样本、算法名、符号、缩写全篇一致）；（2）**数值精度**（均值、方差、百分比、$p$ 值、小数位数在摘要/正文/表/图/结论逐位吻合）；（3）**主张力度**（标题、摘要、结果、结论的模态与适用范围一致，无前后升格或降格）；（4）**图表与公式引用**（编号连续、内容与正文叙述一致、面板字母与图内完全吻合）；（5）**论证弧闭环**（引言提出的问题在方法落地、在结果回答、在结论收束）；（6）**功能分布**（无同一边界或同一数据块跨节机械复读）。
+### 8.1 Abstract（4–5 句聚焦核心方法与实证发现）
+- **英文**：`Coordinating [control object] under [physical bottleneck] remains challenging for [domain]. Existing [paradigm] approaches rely on [idealized assumption] and degrade when [realistic condition] occurs. This paper proposes [Method], which integrates [Core Mechanism 1] with [Core Mechanism 2] to enforce [hard constraint] directly within decision making. Evaluated across [N] random seeds on [Benchmark], [Method] reduces [Primary Metric] by [X]% compared with [Strongest Baseline] while maintaining [Secondary Metric / Boundary].`
+- **中文**：`在[物理瓶颈]下协同优化[控制对象]是[领域]的核心难题。现有[主流范式]方法多依赖[理想假设]，在[真实复杂条件]下易出现[具体性能退化]。本文提出[方法名]，通过融合[核心机制 1]与[核心机制 2]在决策环节直接满足[关键硬约束]。在[基准场景]上基于 [N] 组随机种子的评估表明，[方法名]较最优基线[基线名]将[主指标]降低 [X]%，同时保持[次要指标或边界特征]稳定。`
 
-### 8.3 交付前 10 项硬门禁自检清单（LaTeX / Word / PDF 通用）
-1. **编译与公式完整**：0 Error / 0 Warning / 0 Overfull `\hbox` / 0 Missing character；无空白公式、裸露 LaTeX 符号或未定义符号，均值上划线规范。
-2. **标点与字体纯净**：中文稿标点规范统一；英文稿零混入全角中文标点，数学变量与文本字体清晰区分。
-3. **图标题与图面纯净**：所有插图标题极简且**无说明性括号**（允许标准子图编号 `(a)` 及必要物理单位如 `(km)`，实验条件、口径与方法出处一律归图注），面板编号对齐规范，无文字裁切、图例遮挡或伪连线；正文引用的每幅图均已嵌入。
-4. **表格可读性**：表格数字不在小数位中间断行，表头符号/单位统一，注脚精简不复述正文。
-5. **交叉引用准确**：所有图号、表号、式号、节号与参考文献编号连续准确，正文枚举总数声明（如“三点结论”）与实际条目数严格一致。
-6. **逻辑与指标闭环**：摘要声称的每一项发现均有正文数据支撑；方法节零具体实验参数；评价指标口径前后一致。
-7. **一次边界与去过程残留**：同一局限/边界未跨小节反复免责复读；正文零“当前版本/CSV 复算/内部脚本调试史”等过程残留。
-8. **去 AI 腔、去软件调度黑话与括号克制**：连续叙述无泛滥长括号旁白、无滥用装饰加粗、无空泛拔高尾句，且全文未混入计算机调度或软件工程黑话（全部使用目标领域常规期刊标准术语）。
-9. **参考文献对齐**：正文与文末体例完全匹配，与 Zotero 目标文件夹 1:1 同步，无悬空或未引条目。
-10. **概念与硬件准确**：准确区分 CPU/GPU 与串并行实测耗时归属；算法机理与引用文献真实内容严格吻合。
+### 8.2 Introduction（瓶颈切入 $\to$ 流派机理局限 $\to$ 核心贡献）
+- **瓶颈切入**：`Empirical studies indicate that [X–Y]% of [system loss] stems from [physical bottleneck] [1]. Optimizing [decision variable] under [hard constraints] therefore offers a direct lever to reduce [target metric].` / `实测研究表明，[X–Y]% 的[系统损耗]源于[具体物理瓶颈] [1]。在[硬约束]下优化[决策变量]能够直接降低[目标指标]。`
+- **流派共性局限（不与 Related Work 重复堆砌）**：`Mainstream [Family A] controllers [2], [3] regulate [object] through [mechanism]. These formulations perform reliably under stationary demand, yet two structural issues limit their field applicability. Their objective functions omit [Factor 1], and their post-hoc truncation violates [Constraint 2] during peak surges.` / `主流[范式 A]方法 [2], [3] 通过[机制]调节[对象]。这类方法在平稳需求下表现可靠，但在高峰冲击下受制于两项结构局限：目标函数忽略了[因素 1]，且事后截断操作易违背[约束 2]。`
+- **贡献收束（只列核心方法与关键实证发现）**：`To address these limitations, this study makes three contributions: 1) formulating [Model/Problem] to capture [mechanism]; 2) designing [Algorithm/Module] with guaranteed [theoretical/feasibility property]; and 3) demonstrating consistent gains across [Benchmark] under [N] random seeds.` / `针对上述局限，本文的主要贡献如下：1）构建计及[机理]的[数学模型]；2）设计具备[可行性或收敛性质]的[核心算法/模块]；3）在[基准集]上通过 [N] 组随机种子评估验证了方法的有效性并厘清了其适用边界。`
+
+### 8.3 Methodology（纯通用符号依赖链）
+- **形式化建模**：`We model the [domain task] as a constrained [MDP / optimization problem]. Table I lists the primary notation.` / `本文将[领域任务]建模为带约束的[数学框架]。表 1 汇总了核心数学符号与物理量纲。`
+- **子模块三句式（缺陷 $\to$ 公式 $\to$ 机理作用）**：`Standard [representation] captures [A] but ignores [B]. We introduce [Module] in Eq. (3) to couple [variable 1] with [variable 2]. This coupling bounds [error/violation] within the feasible set defined by Eq. (4).` / `常规[表征]刻画了[A]，但未计入[B]。为此，式 (3) 引入[模块]将[变量 1]与[变量 2]耦合。该机制将决策动作严格约束在式 (4) 定义的可行域内。`
+
+### 8.4 Experiments & Results（参数表化 $\to$ 定量主表 $\to$ 退化机理与开销）
+- **实验环境、参数表指引与统一预算**：`All simulations run on [Simulator vX] with an [CPU/GPU model] processor. Model hyperparameters and network parameters are summarized in Table II. Every method shares an identical budget of [MaxFEs / episodes] and is evaluated across [N] random seeds.` / `全部仿真基于 [仿真器及版本] 在 [CPU/GPU 型号] 平台上运行。模型超参数与场景参数汇总于表 2。所有对比方法共享一致的[评价预算/训练轮数]，并统一在 [N] 组随机种子下评估。`
+- **主表定量解读（零解释性括号）**：`Table III compares the control performance across all benchmark networks. [Method A] achieves the lowest average delay of [24.6 ± 1.2 s], outperforming [Method B] by [15.4]% with Wilcoxon signed-rank $p = 0.002$. Differences between [Method A] and [Method C] on [Secondary Metric] remain statistically indistinguishable with $p = 0.34$.` / `表 3 对比了各方法在基准路网上的控制性能。[方法 A] 取得了最低的 [24.6 ± 1.2 s] 平均延误，较 [方法 B] 降低 [15.4]%，配对 Wilcoxon 符号秩检验满足 $p = 0.002$。[方法 A] 与 [方法 C] 在[次要指标]上的差异则无统计显著性，$p$ 值为 $0.34$。`
+- **动态轨迹与异常诊断**：`Fig. 4(a) plots the queue trajectories smoothed over a [W]-step moving window under a representative run. [Baseline] diverges after [t = 1800 s] at upstream intersections because its greedy phase retention blocks cross-street discharge.` / `图 4(a) 给出了代表性运行下经 [W] 步滑动平均平滑的排队演化轨迹。[基线] 在 [1800 s] 后于上游交叉口出现排队发散，原因在于其贪婪延绿策略阻塞了相交进口道的排空。`
+- **在线计算开销**：`Table IV reports the online computation time. [Method] requires [1.8 ms] per decision step, consuming less than [0.04]% of the [5 s] control interval.` / `表 4 给出了在线计算时间统计。[方法] 单步决策耗时为 [1.8 ms]，不足 [5 s] 控制周期的 [0.04]%。`
+
+---
+
+## 9. 双轴审查、跨节一致性与交付前 10 项终审核查清单
+
+### 9.1 双轴终审流程
+实质性改稿或全稿终审依次执行三步核查：
+1. **证据完整性核查**：确认所有定量主张、统计符号、对比条件与文献出处均具备实测数据或原文依据，不靠修辞掩盖证据缺口。
+2. **科学忠实度轴（Scientific Fidelity）**：核对对象名称、数值精度、物理量纲、因果与模态力度、正负结果平衡是否 100% 忠于原始实验。
+3. **论证与体裁轴（Argument & Genre）**：核对标题极简度、章节去重、参数表化、括号白名单执行度、短长句节奏与一次边界收敛度。
+
+### 9.2 交付前 10 项终审核查清单（LaTeX / Word / PDF 通用）
+1. **编译零告警与体例零混杂**：`0 Error / 0 Warning / 0 Overfull \hbox`；全篇锁定单一期刊体例，标题层级编号、引文格式、图表前缀与中英标点零混排。
+2. **论文题目极简达标**：题目简短直接，已删去冗余限定词与修饰堆砌，字数严格落在**中文 `12–20` 字、英文 `6–10` 词**区间。
+3. **图题与表题零说明性括号 + IEEE 多子图一致**：图内标题、正文图题与表题一眼看懂核心内容且**无任何说明性括号**（种子数、滑动窗口、粗体说明、方法年份均已移入正文或极简表注）；多子图按 IEEE 体例在主标题后紧跟 `(a) ...; (b) ...`，标号与图内角标 100% 一致，图面无裁切或遮挡。
+4. **全文括号严格合乎白名单**：正文括号仅用于公式编号 `(1)`、首次缩写定义、表头/坐标轴物理单位及子图标号 `(a)`–`(d)`（及 Author–Year 期刊引文）；正文对比数值、增减幅度、标准差、检验值与场景参数已全部自然融入主句叙述。
+5. **核心创新聚焦与实验去流水账**：摘要、引言痛点、创新点与结论仅围绕核心方法设计与关键科学/实证发现展开，未将仿真器常规配置或数据清洗口径拔高为贡献；随机实验统一表述为“在 $N$ 组随机种子下评估”，零具体种子编号范围与啰嗦算例措辞。
+6. **证据、符号与引文严格闭环**：正文中每个统计量或检验指标（如 $p_{\mathrm{adj}}$）均有明确定义与对应图表数据支撑；已删检验表对应的孤立符号、悬空结论及专属参考文献已联动清理干净。
+7. **参数表化与方法解耦**：方法节仅含通用数学符号，零具体实验参数；算法超参数与实验设置已整理为紧凑结构化表格，正文无大段纯文字参数墙。
+8. **去 AI 腔与自然句式节奏**：引言与相关工作未重复同一套“研究空白”；全文无破折号长插入语（`—...—` / `——……——`）、无高频现在分词伴随尾句（`, confirming...` / `, reflecting...`）、无机械 `First/Second/Third` 套路、无 `Consequently / Remarkably / Notably / Delve into / Underscore` 等空泛连接词与营销词，短长句自然交替。
+9. **去防卫废话与一次边界**：无实质论证价值的防御性预先反驳句已直接删除；每项真实局限仅在归属层级陈述一次，且正文零“当前版本 / CSV 复算 / 脚本调试”等过程残留。
+10. **学科标准术语、引用顺序频次与实证归属准确**：全文采用目标学科常规期刊标准术语，零计算机系统或任务调度黑话；引文按正文首次出现顺序严格连续递增 `[1], [2], ...`（无跳号、无倒序、无悬空、零虚构，格式合乎 `[1].` / `[1], [2]` / `[1]–[3]`），`Related Work` 各子节无重复文献，综述（`1` 次）、数据集（`1–2` 次）与基线（`≤ 2` 次，`Results/Conclusion` 不重复挂号）频次全部达标且与 Zotero 目录 1:1 对齐；软硬件环境与计算时间归属准确。
