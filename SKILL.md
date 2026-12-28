@@ -81,7 +81,7 @@ design → code → review → test → verify → visualize → paper
    - 所有论文的标题、作者、年份、刊物与 DOI / arXiv ID 必须通过 OpenAlex、CrossRef、arXiv 或官方 PDF 实查核验，严禁凭记忆编造元数据。
 2. **Zotero 归档交互与写入流程（`zotero-mcp`）**：
    - **先查目录再询问**：调用 `get_collections(recursive=true)` 查看现有文件夹结构；若用户未指定归档路径，先列出现有目录询问归入既有文件夹还是新建专属文件夹；用户已指定目标目录时直接归入，目录不存在则调用 `create_collection` 创建。
-   - **标准化导入**：优先调用 `add_by_identifier`（传入核验后的 DOI 或 `arXiv:...`、`collectionKey`、`skipExisting=true`、`fileExisting=true`、`saveAttachments=true`）获取官方元数据与开放 PDF；无官方标识符的论文经核验后使用 `write_item` 创建并通过 `add_items_to_collection` 归档。
+   - **标准化导入**：优先调用 `add_by_identifier`（传入核验后的 DOI 或 `arXiv:...`、`collectionKey`、`skipExisting=true`、`fileExisting=true`、`saveAttachments=true`）获取官方元数据与开放 PDF；批量导入或导入 IEEE / Elsevier 等易限速出版商 DOI 时默认启用 `async=true` 防止同步超时，终审以 `get_collection_items` 实测条目数为准，若个别条目仍在后台解析队列中须如实披露差额；无官方标识符的论文经核验后使用 `write_item` 创建并通过 `add_items_to_collection` 归档。
    - **元数据与 BibTeX 清洗核验**：入库后调用 `get_item_details` 核对作者、年份、刊名、卷期页码与出版商，与 DOI 官方记录不一致时以 Crossref/OpenAlex 记录修正（`write_metadata`），不得保留解析错误条目；同步清洗 `.bib` 文件，确保同一刊名归一化统一（如去多余 `The`、防统计漏算）、清除标题全大写与乱码空格并补齐起止页码。
    - **挂载结构化中文总结子笔记**：导入后为每篇论文调用 `write_note(action='create', parentKey=itemKey, ...)` 添加 Markdown 子笔记，固定包含五项：文献定位、研究问题与瓶颈、核心方法与机制、实验与主要定量结论、与本项目的模块或基线关联。
 3. **论文引用与 Zotero 目标文件夹 1:1 同步（每次增删参考文献后必做）**：
