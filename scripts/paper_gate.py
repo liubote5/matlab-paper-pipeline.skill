@@ -1,22 +1,22 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-paper_gate.py — IEEE / 双栏 Word 论文交付硬门禁（Final Gate）自动化核查脚本
+paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付硬门禁（Final Gate）自动化核查脚本
 
 对应 references/paper_style.md 第 10 节：
-  G1 静态扫描：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、方括号前漏空格、
-     标题/摘要含数学符号或引文
+  G1 静态扫描：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、全文档零反斜杠残留
+     （.bbl \\bibinfo / tabular 列声明 / vs.\\ ）、表格透明无底纹（SHD_COUNT=0）、英文稿零
+     CJK 混入与零原始双连字符、方括号前漏空格、标题/摘要含数学符号或引文
   G2 渲染核查：Word COM 导出 PDF -> 逐页 PNG；自动检测缺字方框/替换符与页末异常留白
-     （公式截断、正体算子、字距撑裂等仍须逐页读图人工确认）
-  G3 IEEE 引文四规则：首现递增与 1:1 对应、Related Work 子节互斥、按功能控频、格式规范
+     （支持 --skip-visual 仅在用户明确放行视觉检查时跳过）
+  G3 引文核查：支持 --cite-style ieee（首现递增与 1:1、Related Work 子节互斥、按功能控频、
+     格式规范）与 --cite-style author-year（Elsevier Author-Year 引文与 References 覆盖核查）
   G4 Zotero 条目数与 REFERENCES 1:1（传入 --zotero-count）
 
 用法：
-  python -B paper_gate.py paper.docx [--roles roles.json] [--render out_dir] [--dpi 200]
+  python -B paper_gate.py paper.docx [--cite-style {ieee,author-year}] [--roles roles.json]
+                          [--render out_dir | --skip-visual] [--dpi 200]
                           [--zotero-count N] [--report gate_report.md]
-
-roles.json 示例（文献功能分类，用于第 3 条控频；未提供时仅输出分布表并执行通用规则）：
-  {"survey": [1, 4], "dataset": [2], "baseline": [5, 6, 7]}
 
 依赖：仅标准库即可完成 G1/G3/G4；G2 需 pywin32 + Microsoft Word + PyMuPDF。
 退出码：全部通过为 0，否则为 1。
@@ -83,7 +83,16 @@ def has_numbering(p):
 
 def load_docx(path):
     with zipfile.ZipFile(path) as z:
-        body = ET.fromstring(z.read("word/document.xml")).find(W + "body")
+        zip_ok = z.testzip() is None
+        doc_root = ET.fromstring(z.read("word/document.xml"))
+        body = doc_root.find(W + "body")
+        shd_filled = []
+        for shd in doc_root.iter(W + "shd"):
+            fill = (shd.get(W + "fill") or "").strip().lower()
+            val = (shd.get(W + "val") or "").strip().lower()
+            if fill and fill not in ("auto", "none", "ffffff") and val != "clear":
+                shd_filled.append(fill)
+        omml_total = len(list(doc_root.iter(M + "oMath")))
         paras = []
         for p in body.iter(W + "p"):
             paras.append({
@@ -97,7 +106,8 @@ def load_docx(path):
             if re.match(r"word/(header|footer)\d*\.xml$", name):
                 root = ET.fromstring(z.read(name))
                 hf[name] = " ".join(para_text(p) for p in root.iter(W + "p")).strip()
-    return paras, hf
+    meta = {"zip_ok": zip_ok, "shd_filled": shd_filled, "omml_total": omml_total}
+    return paras, hf, meta
 
 
 # ----------------------------------------------------------------------------
@@ -114,10 +124,12 @@ def heading_level(p):
         return 1
     if re.match(r"^[A-H]\.\s+[A-Z]", t) and not t.endswith("."):
         return 2
+    if re.match(r"^\d+\.\s+[A-Z]", t) and len(t) <= 65 and not t.endswith("."):
+        return 1
+    if re.match(r"^\d+\.\d+\.?\s+\S", t) and len(t) <= 75 and not t.endswith("."):
+        return 2
     if re.match(r"^\d+\s+\S", t) and len(t) <= 30 and not re.search(r"[。.,，]$", t):
         return 1
-    if re.match(r"^\d+\.\d+\s+\S", t) and len(t) <= 40:
-        return 2
     return 0
 
 
@@ -224,8 +236,10 @@ def hits(texts, patterns, flags=re.I, limit=8):
     return found
 
 
-def g1_static(paras, hf, body, gate):
+def g1_static(paras, hf, body, meta, cite_style, gate):
     all_text = [p["text"] for p in paras if p["text"]]
+    gate.add("G1-0 文档 ZIP 完整性", meta["zip_ok"], f"OMML 公式总数 {meta['omml_total']}")
+
     r = hits(all_text + list(hf.values()), TEMPLATE_PATTERNS)
     gate.add("G1-a 模板残留（正文/页眉页脚）", not r, "; ".join(r))
 
@@ -236,16 +250,34 @@ def g1_static(paras, hf, body, gate):
     gate.add("G1-c 默认/空白页脚提示", True,
              ("提示：" + ", ".join(empty_hf) + " 为空，确认是否需页码") if empty_hf else "")
 
-    r = hits([b[2] for b in body], LATEX_PATTERNS + [r"\u00BF"], flags=0)
-    gate.add("G1-d 原始 LaTeX 泄漏与公式转换乱码", not r, "; ".join(r))
+    r = hits(all_text, LATEX_PATTERNS + [r"\u00BF", r"@\{\}", r"\\bibinfo", r"\\"], flags=0)
+    gate.add("G1-d 原始 LaTeX/反斜杠/表列声明泄漏", not r, "; ".join(r))
 
-    r = hits([b[2] for b in body], [r"[A-Za-z0-9\)][\[]\d"], flags=0)
-    gate.add("G1-e 方括号前漏空格（word[1]）", not r, "; ".join(r))
+    if cite_style == "ieee":
+        r = hits([b[2] for b in body], [r"[A-Za-z0-9\)][\[]\d"], flags=0)
+        gate.add("G1-e 方括号前漏空格（word[1]）", not r, "; ".join(r))
+
+    gate.add("G1-g 表格透明无底纹（SHD_COUNT=0）", not meta["shd_filled"],
+             f"发现 {len(meta['shd_filled'])} 处底纹填充: {sorted(set(meta['shd_filled']))[:5]}" if meta["shd_filled"] else "")
+
+    r_dd = hits(all_text, [r"--"], flags=0)
+    gate.add("G1-h 零未转换双连字符（--）", not r_dd, "; ".join(r_dd))
+
+    # 若正文以英文为主（CJK 占比 < 2%），检查正文与参考文献中零中文字符混入
+    total_chars = sum(len(t) for t in all_text) or 1
+    cjk_chars = sum(len(re.findall(r"[\u4e00-\u9fff]", t)) for t in all_text)
+    if cjk_chars / total_chars < 0.02:
+        r_cjk = hits(all_text, [r"[\u4e00-\u9fff]+"], flags=0)
+        gate.add("G1-i 英文稿零中文字符混入", not r_cjk, "; ".join(r_cjk))
 
     title = next((p for p in paras if p["text"] and re.search(r"title", p["style"], re.I)),
                  next((p for p in paras if p["text"]), None))
-    abstract = [p for p in paras if re.match(r"^(abstract|摘\s*要)", p["text"], re.I)
-                or re.search(r"abstract", p["style"], re.I)]
+    abstract = []
+    for idx_p, p in enumerate(paras):
+        if re.match(r"^(abstract|摘\s*要)$", p["text"], re.I) and idx_p + 1 < len(paras):
+            abstract.append(paras[idx_p + 1])
+        elif re.match(r"^(abstract|摘\s*要)\s*[:：—\-–]", p["text"], re.I) or re.search(r"abstract", p["style"], re.I):
+            abstract.append(p)
     probs = []
     for tag, p in [("Title", title)] + [("Abstract", a) for a in abstract]:
         if p is None:
@@ -261,6 +293,79 @@ def g1_static(paras, hf, body, gate):
     if not abstract:
         probs.append("未识别到 Abstract 段落")
     gate.add("G1-f 标题/摘要无数学符号与引文", not probs, "; ".join(probs))
+
+
+def g3_author_year(body, refs, zero_pat, gate):
+    n_ref = len(refs)
+    ref_keys = []
+    for r in refs:
+        t = r["text"]
+        m_yr = re.search(r"\b(19\d{2}|20\d{2}[a-z]?)\b", t)
+        surname = re.split(r"[,(\s]", t, maxsplit=1)[0].strip()
+        if surname.lower() == "van" and len(t.split()) > 1:
+            surname = "van " + re.split(r"[,(\s]", t.split()[1])[0]
+        ref_keys.append((surname, m_yr.group(1) if m_yr else "", t))
+
+    body_text_by_sec = [(l1, l2, text) for l1, l2, text, _ in body if l1]
+    full_body = "\n".join(text for _, _, text in body_text_by_sec)
+
+    uncited = []
+    occ = OrderedDict()
+    for idx_r, (sur, yr, _) in enumerate(ref_keys, 1):
+        label = f"{sur} ({yr})" if yr else sur
+        if not sur or not yr:
+            continue
+        pat = re.compile(
+            rf"\b{re.escape(sur)}\b"
+            rf"(?:\s+et\s+al\.|\s+(?:and|&)\s+[A-Za-z\u00C0-\u024F\-'’]+(?:\s+[A-Za-z\u00C0-\u024F\-'’]+)?)?"
+            rf"\s*[\(,]\s*(?:[^();]{{0,30}}[,\s])?{re.escape(yr)}\b",
+            re.I,
+        )
+        locs = []
+        for l1, l2, text in body_text_by_sec:
+            if pat.search(text):
+                locs.append((l1, l2))
+        occ[label] = locs
+        if not locs and not pat.search(full_body):
+            uncited.append(label)
+
+    gate.add("G3-1 Author-Year 引文与 References 覆盖核查", not uncited,
+             f"References {n_ref} 条; 未在正文匹配: {', '.join(uncited[:8])}" if uncited else f"References {n_ref} 条全部在正文有引文锚点")
+
+    # Related Work 子节互斥核查
+    sub = defaultdict(set)
+    for label, locs in occ.items():
+        for l1, l2 in locs:
+            if RW_HEAD.search(l1 or ""):
+                sub[l2 or "(无子节)"].add(label)
+    inter = []
+    keys = list(sub)
+    for i in range(len(keys)):
+        for j in range(i + 1, len(keys)):
+            # 忽略综述对比表子节（2.4 Comparison / Positioning）
+            if re.search(r"compar|position|summary|对比|定位", keys[i] + " " + keys[j], re.I):
+                continue
+            c = sub[keys[i]] & sub[keys[j]]
+            if c:
+                inter.append(f"「{keys[i]}」∩「{keys[j]}」= {sorted(c)}")
+    gate.add("G3-2 Related Work 述评子节引文互斥", not inter,
+             ("未识别到 Related Work 章节" if not sub else f"{len(sub)} 个子节; ") + "; ".join(inter))
+
+    # 零引用章节（如 Conclusion）核查
+    zero_re = re.compile(r"conclusion|结论", re.I) if zero_pat == ZERO_CITE_DEFAULT else re.compile(zero_pat, re.I)
+    zero_err = []
+    for label, locs in occ.items():
+        for l1, l2 in locs:
+            if zero_re.search(l1 or "") or zero_re.search(l2 or ""):
+                zero_err.append(f"{label} 出现在「{l2 or l1}」")
+                break
+    gate.add("G3-3 结论等零引用章节无引文", not zero_err, "; ".join(zero_err[:12]))
+
+    dist = ["| 文献 | 命中段落数 | 章节分布 |", "|---|---|---|"]
+    for label, locs in occ.items():
+        where = "; ".join(OrderedDict.fromkeys((l2 or l1 or "?") for l1, l2 in locs))
+        dist.append(f"| {label} | {len(locs)} | {where} |")
+    return n_ref, "\n".join(dist)
 
 
 def g3_citations(body, refs, roles, zero_pat, gate):
@@ -408,10 +513,14 @@ def g2_render(docx, out_dir, dpi, gate):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="IEEE/Word 论文交付硬门禁")
+    ap = argparse.ArgumentParser(description="IEEE / Author-Year Word 论文交付硬门禁")
     ap.add_argument("docx")
-    ap.add_argument("--roles", help="文献功能分类 JSON：survey / dataset / baseline")
+    ap.add_argument("--cite-style", choices=["ieee", "author-year"], default="ieee",
+                    help="引文体例：ieee（默认顺序编号）或 author-year（Elsevier 等作者年份制）")
+    ap.add_argument("--roles", help="文献功能分类 JSON：survey / dataset / baseline（仅 ieee 模式）")
     ap.add_argument("--render", help="导出 PDF 与逐页 PNG 的目录（需 Word + PyMuPDF）")
+    ap.add_argument("--skip-visual", action="store_true",
+                    help="仅在用户明确免除逐页视觉检查时跳过 G2 渲染")
     ap.add_argument("--dpi", type=int, default=200)
     ap.add_argument("--zotero-count", type=int, help="Zotero 目标文件夹条目数")
     ap.add_argument("--zero-cite-pattern", default=ZERO_CITE_DEFAULT,
@@ -420,15 +529,20 @@ def main():
     a = ap.parse_args()
 
     roles = json.loads(Path(a.roles).read_text(encoding="utf-8")) if a.roles else None
-    paras, hf = load_docx(a.docx)
+    paras, hf, meta = load_docx(a.docx)
     body, refs = segment(paras)
     gate = Gate()
-    g1_static(paras, hf, body, gate)
-    n_ref, dist = g3_citations(body, refs, roles, a.zero_cite_pattern, gate)
+    g1_static(paras, hf, body, meta, a.cite_style, gate)
+    if a.cite_style == "author-year":
+        n_ref, dist = g3_author_year(body, refs, a.zero_cite_pattern, gate)
+    else:
+        n_ref, dist = g3_citations(body, refs, roles, a.zero_cite_pattern, gate)
     if a.zotero_count is not None:
         gate.add("G4 Zotero 目标文件夹 1:1", a.zotero_count == n_ref,
                  f"Zotero {a.zotero_count} 条 / REFERENCES {n_ref} 条")
-    if a.render:
+    if a.skip_visual:
+        gate.add("G2 渲染视觉核查", True, "用户显式免除逐页视觉检查，已按全量程序化门禁放行")
+    elif a.render:
         g2_render(a.docx, a.render, a.dpi, gate)
 
     report = (f"# Final Gate 报告：{Path(a.docx).name}\n\n" + gate.markdown()
