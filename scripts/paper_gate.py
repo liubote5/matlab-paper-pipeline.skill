@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付硬门禁（Final Gate）自动化核查脚本
+paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付终审校验（Final Verification）自动化脚本
 
 对应 references/paper_gate.md 第 3 节：
   G1 静态扫描：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、全文档零反斜杠残留
