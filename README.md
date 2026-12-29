@@ -21,7 +21,7 @@ design → code → review → test → verify → visualize → paper
 ### 2. 七阶段标准化工作流（全阶段内置 `/grill-me` 决策门禁）
 | 阶段 | 指令入口 | 核心目标 |
 |---|---|---|
-| **Design** | `/matlab-design` | `/grill-me` 锁任务模式与 `Scope Lock`（严格复现/复用 vs 指定点拓展）、期刊体例、可解性边界、符号防冲突、概念映射表、测试矩阵与**是否做统计显著性检验**；完成文献检索确认、Zotero 沉淀与 7 部分建模文档 |
+| **Design** | `/matlab-design` | 基于 `design_spec.md` 完成 `/grill-me`（`Scope Lock`、期刊体例、可解性边界、符号防冲突与是否做显著性检验）、顶刊数学建模 6 项硬规范（双范式模板 + 量纲/退化自检）与 7 部分直觉结构文档 |
 | **Code** | `/matlab-code` | 严守 `Scope Lock` 禁止擅自加料，`/grill-me` 对齐模块裁剪、并行续训与硬约束策略；任何实质性微调同轮回写 `design` 文档；以唯一入口 `main.m` 编写扁平化模块 |
 | **Review** | `/matlab-review` | 三步代码分级审查（含 `C3` 模型-代码双向脱节与 `C7` 未授权拓展一票否决）+ 五维顶刊科研规范深度审查；涉及冻结基线或重跑实验的改动经 `/grill-me` 确认边界 |
 | **Test** | `/matlab-test` | `/grill-me` 锁定必测公理与退化边界；构建内置强断言验证体系（`constraint('assert', ...)`） |
@@ -44,6 +44,7 @@ design → code → review → test → verify → visualize → paper
 matlab-paper-pipeline.skill/
 ├── SKILL.md                  # 技能主规范：总入口编排、六大铁律与 7 阶段路由
 ├── references/
+│   ├── design_spec.md        # Design 阶段规范：前置门禁、数学建模 6 项硬规范（双范式模板 + 量纲/退化自检）与 7 部分结构
 │   ├── paper_writing.md      # 9 节工程实证标准骨架、跨章节防重复分工、表格/括号/去 AI 腔与术语规范
 │   └── paper_gate.md         # 参考文献审计、Zotero 同步、双轴终审、10 项清单、Final Gate 与复盘迭代
 ├── scripts/
