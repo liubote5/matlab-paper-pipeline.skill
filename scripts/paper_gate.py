@@ -3,7 +3,7 @@
 """
 paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付硬门禁（Final Gate）自动化核查脚本
 
-对应 references/paper_style.md 第 10 节：
+对应 references/paper_gate.md 第 3 节：
   G1 静态扫描：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、全文档零反斜杠残留
      （.bbl \\bibinfo / tabular 列声明 / vs.\\ ）、表格透明无底纹（SHD_COUNT=0）、英文稿零
      CJK 混入与零原始双连字符、方括号前漏空格、标题/摘要含数学符号或引文
