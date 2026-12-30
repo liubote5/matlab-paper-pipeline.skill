@@ -86,12 +86,12 @@ python -B scripts/paper_gate.py paper.docx --cite-style author-year --skip-visua
 | 校验项 | 自动化程度 | 通过标准 |
 |---|---|---|
 | **G1 静态扫描** | 脚本全自动 | 零模板残留（占位提示语、`XX` 占位、空白作者栏、默认页眉页脚）；零原始 LaTeX 文本泄漏（`$k$`、`\alpha`、`x_{t}`）；**全文档零反斜杠泄漏**（拦截 `.bbl` 未解包 `\bibinfo`、`tabular` 嵌套 `@{}` 列声明残留、`vs.\ ` 等）；**表格透明无底纹校验（`SHD_COUNT = 0`）**；英文稿零中文字符混入与零未转换原始 `--`；IEEE 体例零方括号前漏空格（`word[1]`）；英文题目与摘要无数学符号、OMML 公式与引文编号 |
-| **G2 渲染视觉核查** | 脚本导出 + 逐页读图（可按用户明确同意跳过） | 默认**必须以本地 Microsoft Word 导出的 PDF 为准**（严禁用 LibreOffice 或网页 `.docx` 预览判定），转逐页 PNG（≥ 200 DPI）检测缺字方框 `□`/乱码与页末异常留白，并**逐页查看 PNG** 确认公式截断、正体算子、字距与跨栏排版；仅当用户显式指令“不用过视觉检查”时方可启用 `--skip-visual` 跳过渲染核查，此时仍强制通过 G1/G3/G4 与 `.docx` ZIP/OMML 完整性检查 |
+| **G2 渲染视觉核查** | 脚本导出 + 逐页读图（可按用户明确同意跳过） | 默认**必须以本地 Microsoft Word 导出的 PDF 为准**（严禁用 LibreOffice 或网页 `.docx` 预览判定），转逐页 PNG（≥ 200 DPI；优先调用 `PyMuPDF/fitz`，未安装时自动回退至 TeX Live `pdftoppm` + `pdftotext`）检测缺字方框 `□`/乱码与页末异常留白，并**逐页查看 PNG** 确认公式截断、正体算子、字距与跨栏排版；仅当用户显式指令“不用过视觉检查”时方可启用 `--skip-visual` 跳过渲染核查，此时仍强制通过 G1/G3/G4 与 `.docx` ZIP/OMML 完整性检查 |
 | **G3 引文与参考文献核查** | 脚本全自动（双体例适配） | **`--cite-style ieee`**：① 首现连续递增并与 `REFERENCES` 1:1；② `Related Work` 子节引文互斥；③ 按功能控频（综述 1 次、数据集 ≤ 2 次、基线 ≤ 2 次、`Results/Conclusion` 零引用编号）；④ 标点在方括号外、升序独立方括号与 `[1]–[3]` 合并。<br>**`--cite-style author-year`**：① 识别 `(Author, Year)` / `Author (Year)` 引文并与 `References` 字母序条目核对覆盖完整性（零悬空、零未引）；② 零引用章节（`Conclusion` 等）无引文；③ 综述对比表所涉文献须先经原文核对对象数量、不确定性类型与作者自述算法名 |
 | **G4 Zotero 1:1** | 脚本比对条目数 | 按 `SKILL.md` §1.2 第 3 条完成增删同步后，以 `get_collection_items` 实测条目数传入 `--zotero-count`，须与 `REFERENCES` 条目数严格相等 |
 
-- **LaTeX → Word 无 Pandoc 原生转换防错要点**：通过 `python-docx + latex2mathml + MML2OMML.XSL` 构建原生 Word 时，必须采用**括号深度平衡解析器**解包 `.bbl`（`\bibinfo{field}{val}`、`\DOIprefix\doi{...}`）与 `tabular` 列声明（含 `@{}`、`>{...}p{...}`），并在合并 `\multirow` 跨至末行时显式保留粗底边框；章节标题须同步执行连字符（`--` → `–`）与宏清洗。
-- **脚本识别边界**：章节按 Word 标题样式、IEEE 编号（`I.` / `A.`）、Elsevier 编号（`1.` / `1.1.`）或中文编号（`1` / `1.1`）识别；图表内引文按文档流位置计入；章节命名不含 `Results / Conclusion` 时用 `--zero-cite-pattern` 指定。
+- **LaTeX → Word 无 Pandoc 原生转换防错要点**：通过 `python-docx + latex2mathml + MML2OMML.XSL` 构建原生 Word 时，必须采用**括号深度平衡解析器**解包 `.bbl`（`\bibinfo{field}{val}`、`\DOIprefix\doi{...}`）与 `tabular` 列声明（含 `@{}`、`>{...}p{...}`）；纵向合并单元格（`\multirow`）须直接操作底层 `<w:tc>` 元素（`row._tr.tc_lst[col]`）添加 `<w:vMerge/>` 并仅清空续行 `<w:r>`，**严禁在追加 `<w:vMerge/>` 后再通过 `table.rows[r].cells[col]` 清空续行文本**（该高级接口会反指首行合并格并抹除分组标签），且合并跨至末行时必须显式保留粗底边框；章节标题须同步执行连字符（`--` → `–`）与宏清洗。
+- **脚本识别边界**：章节按 Word 标题样式、IEEE 编号（`I.` / `A.`）、Elsevier 编号（`1.` / `1.1.`）或中文编号（`1` / `1.1`）识别；图表内引文按文档流位置计入；G3-4 标点外置规则已豁免合法 IEEE 作者缩写 `et al.` 后的方括号（如 `Author et al. [3]`）；章节命名不含 `Results / Conclusion` 时用 `--zero-cite-pattern` 指定。
 - **报告归档**：`docs/final_gate_report.md` 保留脚本输出、引文章节分布表与 G2 核查记录（或用户明确同意跳过记录），作为可交付标记。
 
 ---

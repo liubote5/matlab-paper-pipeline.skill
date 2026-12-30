@@ -18,12 +18,14 @@ paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付终审校验（Fi
                           [--render out_dir | --skip-visual] [--dpi 200]
                           [--zotero-count N] [--report gate_report.md]
 
-依赖：仅标准库即可完成 G1/G3/G4；G2 需 pywin32 + Microsoft Word + PyMuPDF。
+依赖：仅标准库即可完成 G1/G3/G4；G2 需 pywin32 + Microsoft Word，渲染优先使用 PyMuPDF（未安装时自动回退至 pdftoppm + pdftotext）。
 退出码：全部通过为 0，否则为 1。
 """
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
 sys.dont_write_bytecode = True
 import zipfile
@@ -394,7 +396,8 @@ def g3_citations(body, refs, roles, zero_pat, gate):
                     fmt_err.append(f"`{raw}` 连续 ≥3 篇应合并为 [a]–[b]")
                     break
             before = text[max(0, pos - 2):pos]
-            if re.search(r"[.,;:。，；：]\s*$", before):
+            before_ctx = text[max(0, pos - 12):pos]
+            if re.search(r"[.,;:。，；：]\s*$", before) and not re.search(r"\bet\s+al\.\s*$", before_ctx, re.I):
                 fmt_err.append(f"`{text[max(0, pos - 15):pos + len(raw)]}` 标点应位于方括号之后")
 
     # 规则 1：首现递增 + 1:1
@@ -473,15 +476,27 @@ def g3_citations(body, refs, roles, zero_pat, gate):
 def g2_render(docx, out_dir, dpi, gate):
     try:
         import win32com.client  # noqa
-        try:
-            import pymupdf as fitz
-        except ImportError:
-            import fitz
     except ImportError as e:
         gate.add("G2 渲染核查", False, f"缺少依赖：{e}")
         return
+    fitz = None
+    try:
+        import pymupdf as fitz  # noqa
+    except ImportError:
+        try:
+            import fitz  # noqa
+        except ImportError:
+            fitz = None
+    pdftoppm = shutil.which("pdftoppm")
+    pdftotext = shutil.which("pdftotext")
+    if fitz is None and not pdftoppm:
+        gate.add("G2 渲染核查", False, "缺少依赖：未安装 PyMuPDF (fitz) 且未在 PATH 找到 pdftoppm")
+        return
+
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    for old in list(out.glob("page_*.png")) + list(out.glob("page-*.png")):
+        old.unlink()
     pdf = out / (Path(docx).stem + ".pdf")
     word = win32com.client.DispatchEx("Word.Application")
     word.Visible = False
@@ -491,25 +506,36 @@ def g2_render(docx, out_dir, dpi, gate):
         doc.Close(False)
     finally:
         word.Quit()
+
     probs = []
-    with fitz.open(pdf) as d:
-        for i, page in enumerate(d):
-            pix = page.get_pixmap(dpi=dpi)
-            png = out / f"page_{i + 1:02d}.png"
-            pix.save(png)
-            txt = page.get_text()
+    if fitz is not None:
+        with fitz.open(pdf) as d:
+            for i, page in enumerate(d):
+                pix = page.get_pixmap(dpi=dpi)
+                png = out / f"page_{i + 1:02d}.png"
+                pix.save(png)
+                txt = page.get_text()
+                if re.search("[\u25A1\uFFFD\u00BF]", txt):
+                    probs.append(f"第 {i + 1} 页含缺字方框/公式转换乱码（□//¿）")
+                # 页末留白：最低非空白文本块位置
+                blocks = [b for b in page.get_text("blocks") if b[4].strip()]
+                if blocks and i < len(d) - 1:
+                    bottom = max(b[3] for b in blocks) / page.rect.height
+                    if bottom < 0.80:
+                        probs.append(f"第 {i + 1} 页内容止于 {bottom:.0%} 高度，疑似页末异常留白")
+            n = len(d)
+        engine = "PyMuPDF"
+    else:
+        subprocess.run([pdftoppm, "-png", "-r", str(dpi), str(pdf), str(out / "page")], check=True)
+        n = len(list(out.glob("page-*.png")))
+        if pdftotext:
+            txt = subprocess.check_output([pdftotext, str(pdf), "-"]).decode("utf-8", errors="replace")
             if re.search("[\u25A1\uFFFD\u00BF]", txt):
-                probs.append(f"第 {i + 1} 页含缺字方框/公式转换乱码（□//¿）")
-            # 页末留白：最低非空白文本块位置
-            blocks = [b for b in page.get_text("blocks") if b[4].strip()]
-            if blocks and i < len(d) - 1:
-                bottom = max(b[3] for b in blocks) / page.rect.height
-                if bottom < 0.80:
-                    probs.append(f"第 {i + 1} 页内容止于 {bottom:.0%} 高度，疑似页末异常留白")
-        n = len(d)
+                probs.append("PDF 文本含缺字方框/公式转换乱码（□//¿）")
+        engine = "pdftoppm+pdftotext"
     gate.add("G2 渲染自动项（缺字 / 页末留白）", not probs,
-             f"已导出 {pdf.name} 与 {n} 页 PNG 至 {out}; " + "; ".join(probs)
-             + "；公式截断、算子正体、行内公式字距须逐页读图确认")
+             f"已通过 {engine} 导出 {pdf.name} 与 {n} 页 PNG 至 {out}; " + "; ".join(probs)
+             + "；公式截断、算子正体、行内公式字距与页末留白须逐页读图确认")
 
 
 def main():
