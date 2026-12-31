@@ -28,13 +28,13 @@ design → code → review → test → verify → visualize → paper
 | **Verify** | `/matlab-verify` | `/grill-me` 复核最终预算与相同计算时间对齐；执行实验前四项一致性校验与收敛/消融机理核验 |
 | **Visualize** | `/matlab-visualize` | `/grill-me` 对齐图表语种、布局与四端符号版本；原理示意图去内置主标题紧裁导出，双格式输出 **600 DPI PNG** 与 **矢量 PDF/EPS** |
 | **Paper** | `/matlab-paper` | `/grill-me` 锁定 9 节逻辑骨架、实证边界与表式；按 `paper_writing.md`（9 节骨架 + 防重复分工 + 透明三线表 + 去 AI 腔）起草改稿，按 `paper_gate.md` 完成引用审计与双轴终审 |
-| **Final Gate** | `scripts/paper_gate.py` | 支持 IEEE / Elsevier Author–Year 双体例 Word 交付终审校验：静态零反斜杠与透明无底纹校验（`SHD_COUNT=0`）、Word COM 渲染逐页 PNG（支持 `--skip-visual` 按用户明确同意跳过）、引文核查与 Zotero 1:1 |
+| **Final Gate** | `scripts/paper_gate.py` | 支持 IEEE / Elsevier Author–Year 双体例 Word 与 LaTeX（`.tex`）交付终审校验：静态零反斜杠、透明无底纹校验（`SHD_COUNT=0`）、表格裸 `%` 与正文 Markdown 反引号泄漏检测、Word COM 渲染逐页 PNG（支持 `--skip-visual` 按用户明确同意跳过）、引文核查与 Zotero 1:1 |
 
 ### 3. `/matlab-paper` 实证论文写作与改稿六大规范亮点
-1. **9 节工程实证标准骨架与标题/图表极简化**：`paper_writing.md` 内置 `Abstract` 至 `Conclusion`（含 CARS 引言、正交维度 `Related Work`、`Defect → Formula → Role` 方法论、3 段式结论及跨章节防重复分工表），支持对齐标杆范文；题目简明（中文 `12–28` 字，英文 `≤ 20` 词），图题/表题极简无说明括号且多子图标号 100% 一致。
+1. **9 节工程实证标准骨架、必选范文校准与标题/图表极简化**：`paper_writing.md` 内置 `Abstract` 至 `Conclusion`（含 CARS 引言、正交维度 `Related Work`、`Defect → Formula → Role` 方法论、自研启发式“原型故事 → 数学映射”指引、3 段式结论及跨章节防重复分工表），动笔前**必选**完成标杆范文对齐与逐段风格校准（用户提供或 AI 检索确认）；题目简明（中文 `12–28` 字，英文 `≤ 20` 词），图题/表题极简无说明括号且多子图标号 100% 一致。
 2. **全文括号白名单克制**：保留公式编号 `(1)`、首次缩写定义、物理单位、多子图编号 `(a)`–`(d)` 及结果分析中的定量数据说明括号，清除冗长旁白括号、防卫免责括号与标题说明括号。
 3. **聚焦核心创新与实验规范化表述**：摘要、引言、贡献与结论仅围绕核心方法设计与关键科学/实证发现展开，绝不将仿真常规配置或清洗口径拔高为贡献；随机实验统一表述为“在 $N$ 组随机种子下评估”，不罗列具体种子编号范围。
-4. **证据与符号一致性、参数表化与引文审计**：杜绝孤立符号与无数据落点的检验声明（统计显著性检验非必做，做与不做前后一致）；符号表单符号独立占行，超参数采用分组或 8 列双栏透明纯黑三线表（`SHD_COUNT = 0`）；顺序编码首现连续递增（表格不得提前引入新引文），`Related Work` 子节互斥且缺口经 OpenAlex/Crossref 实查补齐，按功能控频（`Results/Conclusion` 零引文）并与 Zotero 1:1 同步。
+4. **证据与符号一致性、参数表化与引文审计**：杜绝孤立符号与无数据落点的检验声明（统计显著性检验非必做，做与不做前后一致）；单公式物理常数可在首次出现公式下方就地写明含义与物理值以瘦身符号表，其余符号单符号独立占行并按数学建模规范检查全称量词与符号冲突；超参数采用分组或 8 列双栏透明纯黑三线表（`SHD_COUNT = 0`）；综述对比表入表前强制逐篇核验 PDF 正文并记录核对回执，顺序编码首现连续递增（表格不得提前引入新引文），`Related Work` 子节互斥且缺口经 OpenAlex/Crossref 实查补齐，按功能控频（`Results/Conclusion` 零引文）并与 Zotero 1:1 同步。
 5. **去 AI 腔与地道学术句式**：引言与相关工作不重复同一套研究空白，直接删除无价值预先反驳句；短长句自然交替，禁用破折号长插入语 `—...—`、高频分词尾句 `, confirming...`、机械 `First/Second/Third` 与空泛营销连接词。
 6. **学科术语纯净与体例零混杂**：全程使用本学科常规期刊标准术语，杜绝非学术俚语与跨期刊体例混排。
 
@@ -48,7 +48,7 @@ matlab-paper-pipeline.skill/
 │   ├── paper_writing.md      # 9 节工程实证标准骨架、跨章节防重复分工、表格/括号/去 AI 腔与术语规范
 │   └── paper_gate.md         # 参考文献审计、Zotero 同步、双轴终审、10 项清单、Final Gate 与复盘迭代
 ├── scripts/
-│   └── paper_gate.py         # Word/IEEE/Author-Year 交付终审校验自动化核查（G1–G4）
+│   └── paper_gate.py         # Word/LaTeX/IEEE/Author-Year 交付终审校验自动化核查（G1–G4）
 └── README.md                 # 仓库说明文档
 ```
 

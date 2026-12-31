@@ -1,12 +1,15 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付终审校验（Final Verification）自动化脚本
+paper_gate.py — IEEE / Elsevier Author-Year Word & LaTeX 论文交付终审校验（Final Verification）自动化脚本
 
 对应 references/paper_gate.md 第 3 节：
-  G1 静态扫描：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、全文档零反斜杠残留
-     （.bbl \\bibinfo / tabular 列声明 / vs.\\ ）、表格透明无底纹（SHD_COUNT=0）、英文稿零
-     CJK 混入与零原始双连字符、方括号前漏空格、标题/摘要含数学符号或引文
+  G1 静态扫描：
+     - Word (.docx)：模板残留、空白作者栏、默认页眉页脚、LaTeX 文本泄漏、全文档零反斜杠残留
+       （.bbl \\bibinfo / tabular 列声明 / vs.\\ ）、表格透明无底纹（SHD_COUNT=0）、英文稿零
+       CJK 混入与零原始双连字符、正文 Markdown 反引号泄漏、方括号前漏空格、标题/摘要含数学符号或引文
+     - LaTeX (.tex)：模板残留、表格环境内裸 %（未转义百分号）、正文 Markdown 反引号 ` 泄漏、
+       英文稿零 CJK 混入、标题/摘要含数学符号或引文
   G2 渲染核查：Word COM 导出 PDF -> 逐页 PNG；自动检测缺字方框/替换符与页末异常留白
      （支持 --skip-visual 仅在用户明确放行视觉检查时跳过）
   G3 引文核查：支持 --cite-style ieee（首现递增与 1:1、Related Work 子节互斥、按功能控频、
@@ -14,9 +17,10 @@ paper_gate.py — IEEE / Elsevier Author-Year Word 论文交付终审校验（Fi
   G4 Zotero 条目数与 REFERENCES 1:1（传入 --zotero-count）
 
 用法：
-  python -B paper_gate.py paper.docx [--cite-style {ieee,author-year}] [--roles roles.json]
-                          [--render out_dir | --skip-visual] [--dpi 200]
-                          [--zotero-count N] [--report gate_report.md]
+  python -B paper_gate.py paper.docx [--tex paper.tex] [--cite-style {ieee,author-year}]
+                          [--roles roles.json] [--render out_dir | --skip-visual]
+                          [--dpi 200] [--zotero-count N] [--report gate_report.md]
+  python -B paper_gate.py paper.tex [--cite-style {ieee,author-year}] [--report gate_report.md]
 
 依赖：仅标准库即可完成 G1/G3/G4；G2 需 pywin32 + Microsoft Word，渲染优先使用 PyMuPDF（未安装时自动回退至 pdftoppm + pdftotext）。
 退出码：全部通过为 0，否则为 1。
@@ -59,6 +63,20 @@ INTRO_HEAD = re.compile(r"introduction|引言|绪论", re.I)
 METHOD_HEAD = re.compile(r"method|approach|proposed|framework|方法|模型与算法", re.I)
 SETUP_HEAD = re.compile(r"setup|settings|experimental design|实验设置|实验配置", re.I)
 ZERO_CITE_DEFAULT = r"result|conclusion|结果|结论"
+MD_BACKTICK_PATTERNS = [
+    r"```",
+    r"(?<![\\`])`(?!`)(?=\S)([^`\n]{1,120}?)(?<=\S)(?<!\\)`(?!`)(?=$|[^A-Za-z0-9])",
+    r"(?<=[A-Za-z0-9_)\]}])`(?!`)",
+]
+TEX_VERBATIM_BEGIN = re.compile(r"\\begin\{(verbatim|lstlisting|minted)\*?\}")
+TEX_VERBATIM_END = re.compile(r"\\end\{(verbatim|lstlisting|minted)\*?\}")
+TEX_TABULAR_BEGIN = re.compile(r"\\begin\{(tabular\*?|tabularx|longtable)\}")
+TEX_TABULAR_END = re.compile(r"\\end\{(tabular\*?|tabularx|longtable)\}")
+TEX_UNESCAPED_PCT = re.compile(r"(?<!\\)(?:\\\\)*%")
+TEX_CHARCODE_CMD = re.compile(r"\\(?:cat|lc|uc|math|sf|del)code\b")
+TEX_TABLE_STRUCT = re.compile(
+    r"^\\(?:begin|end|toprule|midrule|bottomrule|hline|cline|cmidrule|addlinespace|label|centering)\b"
+)
 
 
 # ----------------------------------------------------------------------------
@@ -264,6 +282,9 @@ def g1_static(paras, hf, body, meta, cite_style, gate):
 
     r_dd = hits(all_text, [r"--"], flags=0)
     gate.add("G1-h 零未转换双连字符（--）", not r_dd, "; ".join(r_dd))
+
+    r_bt = hits(all_text, MD_BACKTICK_PATTERNS, flags=0)
+    gate.add("G1-j 正文零 Markdown 反引号（`）泄漏", not r_bt, "; ".join(r_bt))
 
     # 若正文以英文为主（CJK 占比 < 2%），检查正文与参考文献中零中文字符混入
     total_chars = sum(len(t) for t in all_text) or 1
@@ -538,9 +559,136 @@ def g2_render(docx, out_dir, dpi, gate):
              + "；公式截断、算子正体、行内公式字距与页末留白须逐页读图确认")
 
 
+def _strip_tex_comment(line):
+    m = TEX_UNESCAPED_PCT.search(line)
+    return line[:m.end() - 1] if m else line
+
+
+def _extract_tex_braced(text, macro):
+    m = re.search(rf"\\{macro}(?:\[[^\]]*\])?\s*\{{", text)
+    if not m:
+        return ""
+    i, depth = m.end(), 1
+    out = []
+    while i < len(text) and depth > 0:
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def g1_tex_static(tex_path, gate):
+    raw = Path(tex_path).read_text(encoding="utf-8", errors="replace")
+    lines = raw.splitlines()
+    m_doc = re.search(r"\\begin\{document\}", raw)
+    doc_start_line = raw[:m_doc.start()].count("\n") + 1 if m_doc else 1
+    m_end = re.search(r"\\end\{document\}", raw)
+    doc_end_line = raw[:m_end.start()].count("\n") + 1 if m_end else len(lines)
+
+    in_verbatim = False
+    tab_depth = 0
+    bare_pct_hits = []
+    backtick_hits = []
+    clean_body_lines = []
+
+    for lineno, line in enumerate(lines, 1):
+        if lineno < doc_start_line or lineno > doc_end_line:
+            continue
+        if TEX_VERBATIM_BEGIN.search(line):
+            in_verbatim = True
+            continue
+        if in_verbatim:
+            if TEX_VERBATIM_END.search(line):
+                in_verbatim = False
+            continue
+
+        stripped = line.lstrip()
+        if TEX_TABULAR_BEGIN.search(line) and not stripped.startswith("%"):
+            tab_depth += 1
+
+        if tab_depth > 0 and stripped and not stripped.startswith("%"):
+            m_pct = TEX_UNESCAPED_PCT.search(line)
+            if m_pct and not TEX_TABLE_STRUCT.match(stripped):
+                pct_pos = m_pct.end() - 1
+                before = line[:pct_pos]
+                after = line[pct_pos + 1:]
+                after_rowbreak = bool(re.search(r"\\\\\s*(?:\[[^\]]*\])?\s*$", before))
+                if not after_rowbreak:
+                    suspicious = (
+                        bool(re.search(r"[0-9(]\s*$", before))
+                        or bool(re.search(r"[&\]\)]|\\\\|\\pm", after))
+                        or ("&" in before and after.strip() != "")
+                    )
+                    if suspicious:
+                        s = max(0, pct_pos - 20)
+                        bare_pct_hits.append(f"L{lineno}: `{line[s:pct_pos + 25].strip()}`")
+
+        if TEX_TABULAR_END.search(line) and not stripped.startswith("%"):
+            tab_depth = max(0, tab_depth - 1)
+
+        code_part = _strip_tex_comment(line)
+        clean_body_lines.append((lineno, code_part))
+        if not TEX_CHARCODE_CMD.search(code_part):
+            seen_pos = set()
+            for pat in MD_BACKTICK_PATTERNS:
+                for m_bt in re.finditer(pat, code_part):
+                    end_pos = m_bt.end()
+                    if end_pos in seen_pos:
+                        continue
+                    seen_pos.add(end_pos)
+                    s = max(0, m_bt.start() - 15)
+                    backtick_hits.append(f"L{lineno}: `{code_part[s:end_pos + 15].strip()}`")
+                    if len(backtick_hits) >= 10:
+                        break
+                if len(backtick_hits) >= 10:
+                    break
+
+    gate.add("G1-tex-a 表格行内无裸 %（未转义百分号）", not bare_pct_hits, "; ".join(bare_pct_hits[:10]))
+    gate.add("G1-tex-b 正文无 Markdown 反引号（`）泄漏", not backtick_hits, "; ".join(backtick_hits[:10]))
+
+    body_texts = [t for _, t in clean_body_lines if t.strip()]
+    r_tpl = hits(body_texts, TEMPLATE_PATTERNS)
+    gate.add("G1-tex-c LaTeX 正文无模板残留", not r_tpl, "; ".join(r_tpl))
+
+    total_chars = sum(len(t) for t in body_texts) or 1
+    cjk_chars = sum(len(re.findall(r"[\u4e00-\u9fff]", t)) for t in body_texts)
+    if cjk_chars / total_chars < 0.02:
+        r_cjk = hits(body_texts, [r"[\u4e00-\u9fff]+"], flags=0)
+        gate.add("G1-tex-d 英文稿零中文字符混入", not r_cjk, "; ".join(r_cjk))
+
+    # 标题与摘要无数学符号与引文检查
+    doc_clean = "\n".join(body_texts)
+    title_raw = _extract_tex_braced(raw, "title")
+    m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", doc_clean, re.S)
+    abs_raw = m_abs.group(1) if m_abs else ""
+    ta_probs = []
+    for tag, seg in [("Title", title_raw), ("Abstract", abs_raw)]:
+        if not seg:
+            continue
+        seg_no_cmt = "\n".join(_strip_tex_comment(ln) for ln in seg.splitlines())
+        if re.search(r"\$[^$\n]+\$|\\\(|\\\[|\\begin\{(?:equation|align)\*?\}", seg_no_cmt):
+            ta_probs.append(f"{tag} 含数学公式")
+        if re.search(r"\\cite[a-zA-Z\*]*\s*(?:\[[^\]]*\])*\s*\{", seg_no_cmt) or re.search(CITE_GROUP, seg_no_cmt):
+            ta_probs.append(f"{tag} 含引文标注")
+    if not abs_raw:
+        ta_probs.append("未识别到 \\begin{abstract}...\\end{abstract}")
+    gate.add("G1-tex-e 标题/摘要无数学公式与引文", not ta_probs, "; ".join(ta_probs))
+
+
 def main():
-    ap = argparse.ArgumentParser(description="IEEE / Author-Year Word 论文交付硬门禁")
-    ap.add_argument("docx")
+    ap = argparse.ArgumentParser(description="IEEE / Author-Year Word & LaTeX 论文交付硬门禁")
+    ap.add_argument("input", help="待校验的 .docx 或 .tex 论文文件路径")
+    ap.add_argument("--tex", help="当主输入为 .docx 时，附加联动静态扫描的 .tex 源码路径")
     ap.add_argument("--cite-style", choices=["ieee", "author-year"], default="ieee",
                     help="引文体例：ieee（默认顺序编号）或 author-year（Elsevier 等作者年份制）")
     ap.add_argument("--roles", help="文献功能分类 JSON：survey / dataset / baseline（仅 ieee 模式）")
@@ -554,25 +702,34 @@ def main():
     ap.add_argument("--report", help="将报告写入 Markdown 文件")
     a = ap.parse_args()
 
-    roles = json.loads(Path(a.roles).read_text(encoding="utf-8")) if a.roles else None
-    paras, hf, meta = load_docx(a.docx)
-    body, refs = segment(paras)
+    inp = Path(a.input)
     gate = Gate()
-    g1_static(paras, hf, body, meta, a.cite_style, gate)
-    if a.cite_style == "author-year":
-        n_ref, dist = g3_author_year(body, refs, a.zero_cite_pattern, gate)
-    else:
-        n_ref, dist = g3_citations(body, refs, roles, a.zero_cite_pattern, gate)
-    if a.zotero_count is not None:
-        gate.add("G4 Zotero 目标文件夹 1:1", a.zotero_count == n_ref,
-                 f"Zotero {a.zotero_count} 条 / REFERENCES {n_ref} 条")
-    if a.skip_visual:
-        gate.add("G2 渲染视觉核查", True, "用户显式免除逐页视觉检查，已按全量程序化门禁放行")
-    elif a.render:
-        g2_render(a.docx, a.render, a.dpi, gate)
+    dist = ""
 
-    report = (f"# Final Gate 报告：{Path(a.docx).name}\n\n" + gate.markdown()
-              + "\n\n## 引文章节分布\n\n" + dist + "\n\n**结论：" + ("全部通过" if gate.passed() else "未通过，禁止交付") + "**\n")
+    if inp.suffix.lower() == ".tex":
+        g1_tex_static(inp, gate)
+    else:
+        roles = json.loads(Path(a.roles).read_text(encoding="utf-8")) if a.roles else None
+        paras, hf, meta = load_docx(inp)
+        body, refs = segment(paras)
+        g1_static(paras, hf, body, meta, a.cite_style, gate)
+        if a.tex:
+            g1_tex_static(a.tex, gate)
+        if a.cite_style == "author-year":
+            n_ref, dist = g3_author_year(body, refs, a.zero_cite_pattern, gate)
+        else:
+            n_ref, dist = g3_citations(body, refs, roles, a.zero_cite_pattern, gate)
+        if a.zotero_count is not None:
+            gate.add("G4 Zotero 目标文件夹 1:1", a.zotero_count == n_ref,
+                     f"Zotero {a.zotero_count} 条 / REFERENCES {n_ref} 条")
+        if a.skip_visual:
+            gate.add("G2 渲染视觉核查", True, "用户显式免除逐页视觉检查，已按全量程序化门禁放行")
+        elif a.render:
+            g2_render(inp, a.render, a.dpi, gate)
+
+    dist_sec = f"\n\n## 引文章节分布\n\n{dist}" if dist else ""
+    report = (f"# Final Gate 报告：{inp.name}\n\n" + gate.markdown()
+              + dist_sec + "\n\n**结论：" + ("全部通过" if gate.passed() else "未通过，禁止交付") + "**\n")
     if a.report:
         Path(a.report).write_text(report, encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
