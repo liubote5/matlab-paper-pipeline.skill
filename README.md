@@ -45,6 +45,7 @@ matlab-paper-pipeline.skill/
 ├── SKILL.md                  # 技能主规范：总入口编排、六大准则与 7 阶段路由
 ├── references/
 │   ├── design_spec.md        # Design 阶段规范：前置确认、数学建模 6 项强制规范（双范式模板 + 量纲/退化自检）与 7 部分结构
+│   ├── literature_notes.md   # 文献精读与 Zotero 笔记规范：L1 五段式速读、L2 八节复现导向精读、证据等级与多领域检查项
 │   ├── paper_writing.md      # 9 节工程实证标准骨架、跨章节防重复分工、表格/括号/去 AI 腔与术语规范
 │   └── paper_gate.md         # 参考文献审计、Zotero 同步、双轴终审、10 项清单、Final Gate 与复盘迭代
 ├── scripts/

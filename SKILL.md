@@ -100,10 +100,10 @@ design → code → review → test → verify → visualize → paper
    - **先查目录再询问**：调用 `get_collections(recursive=true)` 查看现有文件夹结构；若用户未指定归档路径，先列出现有目录询问归入既有文件夹还是新建专属文件夹；用户已指定目标目录时直接归入，目录不存在则调用 `create_collection` 创建。
    - **标准化导入**：优先调用 `add_by_identifier`（传入核验后的 DOI 或 `arXiv:...`、`collectionKey`、`skipExisting=true`、`fileExisting=true`、`saveAttachments=true`）获取官方元数据与开放 PDF；批量导入或导入 IEEE / Elsevier 等易限速出版商 DOI 时默认启用 `async=true` 防止同步超时，终审以 `get_collection_items` 实测条目数为准，若个别条目仍在后台解析队列中须如实披露差额；无官方标识符的论文经核验后使用 `write_item` 创建并通过 `add_items_to_collection` 归档。
    - **元数据与 BibTeX 清洗核验**：入库后调用 `get_item_details` 核对作者、年份、刊名、卷期页码与出版商，与 DOI 官方记录不一致时以 Crossref/OpenAlex 记录修正（`write_metadata`），不得保留解析错误条目；同步清洗 `.bib` 文件，确保同一刊名归一化统一（如去多余 `The`、防统计漏算）、清除标题全大写与乱码空格并补齐起止页码。
-   - **挂载结构化中文总结子笔记**：导入后为每篇论文调用 `write_note(action='create', parentKey=itemKey, ...)` 添加 Markdown 子笔记，固定包含五项：文献定位、研究问题与瓶颈、核心方法与机制、实验与主要定量结论、与本项目的模块或基线关联。
+   - **挂载结构化中文子笔记（两级，规范见 [references/literature_notes.md](./references/literature_notes.md)）**：导入后为每篇论文调用 `write_note(action='create', parentKey=itemKey, ...)` 写入 **L1 速读笔记**（固定五项：文献定位、研究问题与瓶颈、核心方法与机制、实验与主要定量结论、与本项目的关联）；对用户确认的复现 / 主要基线 / 重点借鉴文献，读取全文 PDF 并追加 **L2 精读笔记**（8 节复现导向，含证据等级【原文 / 核验 / 矛盾 / 未验证】、数字自洽核查与领域专项检查项，覆盖人工智能、运筹优化、交通、物流等领域）。
 3. **论文引用与 Zotero 目标文件夹 1:1 同步（每次增删参考文献后必做）**：
    - 先确认目标文件夹（同第 2 条），再调用 `get_collection_items` 获取条目清单，与终稿 `REFERENCES` 逐条比对（按 DOI，无 DOI 按标题归一化匹配）。
-   - **新增文献**：按第 2 条入库、核验元数据并挂载 5 段式子笔记。
+   - **新增文献**：按第 2 条入库、核验元数据并挂载 L1 速读笔记（需复现或重点借鉴者追加 L2 精读笔记）。
    - **清除未引冗余条目**：条目仅属该文件夹时调用 `trash_item` 移入可恢复回收站；同时属于其他文件夹时仅调用 `remove_items_from_collection` 移出当前文件夹，不删除条目本身。操作前列出待清除清单。
    - **终核**：目标文件夹条目数必须与 `REFERENCES` 条目数严格相等，结果写入 `paper_gate.py --zotero-count N` 校验（见 [references/paper_gate.md](./references/paper_gate.md) §3）。
 
